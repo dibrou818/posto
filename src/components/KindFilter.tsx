@@ -1,5 +1,6 @@
 "use client";
 
+import { segmentedItemClass, segmentedTrackClass } from "@/lib/ui";
 import { RESULT_KIND_OPTIONS, type ResultKindFilter } from "@/lib/resultFilter";
 
 // Events-first, then places, "Tout" last — the reverse of
@@ -35,18 +36,14 @@ export function KindFilter({
     // HomeExplorer.tsx/FullScreenMap.tsx) — on desktop, where nothing
     // forces this wider than its own content, flex-1 has nothing to grow
     // into and the three pills render exactly as before.
-    <div className="flex shrink-0 gap-1 rounded-lg border border-gray-300 bg-white p-0.5">
+    <div className={segmentedTrackClass}>
       {KIND_OPTIONS.map((option) => (
         <button
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
           aria-pressed={value === option.value}
-          className={`min-h-8 flex-1 rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20 ${
-            value === option.value
-              ? "bg-gray-900 text-white"
-              : "text-gray-600 hover:bg-gray-100"
-          }`}
+          className={segmentedItemClass(value === option.value, "min-h-8 px-3 py-1 text-[13px]")}
         >
           {option.label}
         </button>

@@ -43,7 +43,7 @@ function Choices<T extends string>({
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(selected ? null : option.value)}
-              className={`min-h-10 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/30 ${
+              className={`min-h-10 rounded-full border px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/30 ${
                 selected
                   ? "border-gray-900 bg-gray-900 text-white"
                   : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
@@ -98,7 +98,7 @@ export function FiltersSheet({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="min-h-11 flex-1 rounded-xl bg-brand px-5 text-sm font-semibold text-on-accent transition-colors hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/40"
+                className="min-h-11 flex-1 rounded-full bg-gray-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/40"
               >
                 {resultCount === 0
                   ? "Aucun résultat"
@@ -113,7 +113,7 @@ export function FiltersSheet({
               type="button"
               aria-pressed={filters.openNowOnly}
               onClick={() => filters.setOpenNowOnly(!filters.openNowOnly)}
-              className={`min-h-10 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/30 ${
+              className={`min-h-10 rounded-full border px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/30 ${
                 filters.openNowOnly
                   ? "border-gray-900 bg-gray-900 text-white"
                   : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"

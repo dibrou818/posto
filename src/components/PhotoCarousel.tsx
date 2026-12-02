@@ -12,7 +12,7 @@ function ChevronIcon({ direction }: { direction: "left" | "right" }) {
 }
 
 const ARROW_BUTTON_CLASS =
-  "absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-on-accent backdrop-blur-sm transition-colors hover:bg-black/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70";
+  "absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-on-accent transition-colors hover:bg-black/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70";
 
 /** Fills its parent (a `relative h-64 ...` box on the place page, or the map
  * popup's much smaller photo slot — see lib/mapPopupContent.tsx) with a

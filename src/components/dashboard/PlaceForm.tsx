@@ -147,9 +147,9 @@ export function PlaceForm({
       </FormSection>
 
       <FormSection id="liens" title="Liens" description="Ajoutés en boutons sur votre fiche publique.">
-        <TextField label="Site web" name="website_url" placeholder="monsite.fr" defaultValue={place?.website_url ?? ""} />
-        <TextField label="Instagram" name="instagram_url" placeholder="instagram.com/monlieu" defaultValue={place?.instagram_url ?? ""} />
-        <TextField label="Facebook" name="facebook_url" placeholder="facebook.com/monlieu" defaultValue={place?.facebook_url ?? ""} />
+        <TextField label="Site web" name="website_url" placeholder="Exemple : monsite.fr" defaultValue={place?.website_url ?? ""} />
+        <TextField label="Instagram" name="instagram_url" placeholder="Exemple : instagram.com/monlieu" defaultValue={place?.instagram_url ?? ""} />
+        <TextField label="Facebook" name="facebook_url" placeholder="Exemple : facebook.com/monlieu" defaultValue={place?.facebook_url ?? ""} />
       </FormSection>
 
       <FormSection

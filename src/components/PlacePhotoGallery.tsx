@@ -111,7 +111,7 @@ export function PlacePhotoGallery({ photos, alt }: { photos: string[]; alt: stri
     return (
       <button key={url} type="button" onClick={(event) => openAt(photoIndex, event.currentTarget)} className={`group relative overflow-hidden bg-gray-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white/80 ${className}`} aria-label={`Ouvrir la photo ${photoIndex + 1} sur ${photos.length}`}>
         {failed.has(url) ? <PhotoPlaceholder compact /> : <Image src={url} alt={`${alt} — photo ${photoIndex + 1}`} fill sizes={sizes} priority={priority} className="object-cover" onError={() => markFailed(url)} />}
-        {overlay && <span className="absolute inset-0 grid place-items-center bg-black/45 px-1 text-center text-sm font-semibold text-on-accent tabular-nums backdrop-blur-[1px] sm:text-base">{overlay}</span>}
+        {overlay && <span className="absolute inset-0 grid place-items-center bg-black/45 px-1 text-center text-sm font-semibold text-on-accent tabular-nums-[1px] sm:text-base">{overlay}</span>}
       </button>
     );
   }
@@ -143,8 +143,8 @@ export function PlacePhotoGallery({ photos, alt }: { photos: string[]; alt: stri
       {open && (
         <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={`Galerie photos de ${alt}`} tabIndex={-1} className="posto-fade-in fixed inset-0 z-[2000] flex flex-col overflow-hidden bg-black text-white outline-none" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}>
           <div className="absolute inset-x-0 top-[env(safe-area-inset-top)] z-20 flex h-16 items-center justify-between bg-gradient-to-b from-black/70 to-transparent px-4">
-            <span className="rounded-full bg-black/35 px-3 py-1.5 text-sm font-medium backdrop-blur-md">{index + 1} / {photos.length}</span>
-            <button ref={closeButtonRef} type="button" onClick={close} className="grid h-11 w-11 place-items-center rounded-full bg-black/45 backdrop-blur-md transition-colors hover:bg-black/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Fermer la galerie"><CloseIcon /></button>
+            <span className="rounded-full bg-black/35 px-3 py-1.5 text-sm font-medium">{index + 1} / {photos.length}</span>
+            <button ref={closeButtonRef} type="button" onClick={close} className="grid h-11 w-11 place-items-center rounded-full bg-black/45 transition-colors hover:bg-black/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Fermer la galerie"><CloseIcon /></button>
           </div>
 
           <div
@@ -164,8 +164,8 @@ export function PlacePhotoGallery({ photos, alt }: { photos: string[]; alt: stri
           </div>
 
           {photos.length > 1 && <>
-            <button type="button" disabled={index === 0} onClick={() => goTo(index - 1)} className="absolute left-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-black/45 backdrop-blur-md hover:bg-black/65 disabled:opacity-0 md:grid" aria-label="Photo précédente"><ArrowIcon /></button>
-            <button type="button" disabled={index === photos.length - 1} onClick={() => goTo(index + 1)} className="absolute right-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-black/45 backdrop-blur-md hover:bg-black/65 disabled:opacity-0 md:grid" aria-label="Photo suivante"><ArrowIcon right /></button>
+            <button type="button" disabled={index === 0} onClick={() => goTo(index - 1)} className="absolute left-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-black/45 hover:bg-black/65 disabled:opacity-0 md:grid" aria-label="Photo précédente"><ArrowIcon /></button>
+            <button type="button" disabled={index === photos.length - 1} onClick={() => goTo(index + 1)} className="absolute right-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-black/45 hover:bg-black/65 disabled:opacity-0 md:grid" aria-label="Photo suivante"><ArrowIcon right /></button>
           </>}
         </div>
       )}

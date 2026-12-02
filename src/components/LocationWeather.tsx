@@ -287,7 +287,7 @@ export function LocationWeather({
           type="button"
           onClick={requestLocation}
           disabled={state.status === "loading"}
-          className="absolute right-4 bottom-3 z-10 flex min-h-8 items-center gap-1.5 rounded-full border border-on-accent/25 bg-black/20 px-3 py-1 text-xs font-medium text-on-accent/90 backdrop-blur-sm transition-colors hover:bg-black/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:opacity-60 sm:right-6 sm:bottom-4"
+          className="absolute right-4 bottom-3 z-10 flex min-h-8 items-center gap-1.5 rounded-full border border-on-accent/25 bg-black/20 px-3 py-1 text-xs font-medium text-on-accent/90 transition-colors hover:bg-black/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:opacity-60 sm:right-6 sm:bottom-4"
         >
           <LocationIcon />
           {label}

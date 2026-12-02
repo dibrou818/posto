@@ -1,22 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Bricolage_Grotesque } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { BottomNav } from "@/components/BottomNav";
 import { MapWarmup } from "@/components/MapWarmup";
 import { MainContent } from "@/components/MainContent";
+import { OfflineBanner } from "@/components/OfflineBanner";
+import { Toaster } from "@/components/ui/Toaster";
 import { createClient } from "@/lib/supabase/server";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
-});
-
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-  weight: ["600", "800"],
 });
 
 const geistMono = Geist_Mono({
@@ -90,7 +86,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="fr"
-      className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         {/* Warms up the DNS/TLS handshake to the map tile host ahead of
@@ -102,12 +98,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col bg-white text-gray-900">
         <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[9999] focus:rounded-xl focus:bg-white focus:p-4">Aller au contenu</a>
+        <OfflineBanner />
         <Header user={user} />
         {/* Bottom padding to clear the fixed BottomNav — matches its real
             rendered height, and skips itself on /landing where there's no
             BottomNav to clear (see MainContent.tsx's own comment). */}
         <MainContent>{children}</MainContent>
         <BottomNav user={user} />
+        <Toaster />
         <MapWarmup />
       </body>
     </html>

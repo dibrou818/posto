@@ -87,7 +87,7 @@ export function ActivityForm({
       <TextField
         label="Nom affiché"
         name="name"
-        placeholder="Ex : Fléchettes, Jeux de société…"
+        placeholder="Exemple : Fléchettes, Jeux de société…"
         required
         maxLength={ACTIVITY_NAME_MAX_LENGTH}
         value={name}
@@ -108,7 +108,7 @@ export function ActivityForm({
         <TextField
           label="Âge ou conditions"
           name="restrictions"
-          placeholder="Ex : dès 8 ans, 1m45 minimum"
+          placeholder="Exemple : dès 8 ans, 1m45 minimum"
           maxLength={RESTRICTIONS_MAX_LENGTH}
           defaultValue={activity?.restrictions ?? ""}
         />

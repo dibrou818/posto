@@ -144,7 +144,7 @@ export function AddressField({
         aria-activedescendant={active >= 0 ? `${id}-opt-${active}` : undefined}
         autoComplete="off"
         required
-        placeholder="Ex : 12 rue Nationale, Lille"
+        placeholder="Exemple : 12 rue Nationale, Lille"
         value={query}
         onChange={(e) => handleChange(e.target.value)}
         onFocus={() => setOpen(true)}
