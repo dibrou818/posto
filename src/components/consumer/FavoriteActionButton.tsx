@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { LoginPrompt } from "@/components/consumer/LoginPrompt";
+import { toast } from "@/components/ui/Toaster";
 
 function BookmarkIcon({ filled }: { filled: boolean }) {
   return (
@@ -16,9 +17,8 @@ function BookmarkIcon({ filled }: { filled: boolean }) {
 
 /** The one "keep this" control shared by place pages (Suivre) and event
  * pages (Enregistrer) — same shape, same icon, same colours, so the two
- * read as the same gesture. Solid brand red while there's something to
- * do, outlined once done; the only blue button on those pages, which is
- * what sets it apart from the neutral info/link buttons around it. */
+ * read as the same gesture. A solid ink pill while there's something to
+ * do (the page's one primary action), a gray pill once done. */
 export function FavoriteActionButton({
   userId,
   active,
@@ -58,6 +58,7 @@ export function FavoriteActionButton({
     try {
       const result = await onToggle(createClient(), userId, previous);
       if (result.error) throw result.error;
+      toast(previous ? "Retiré de vos favoris" : "Ajouté à vos favoris", previous ? undefined : { label: "Voir", href: "/favorites" });
       router.refresh();
     } catch {
       setOn(previous);
@@ -72,12 +73,12 @@ export function FavoriteActionButton({
         onClick={toggle}
         aria-pressed={on}
         aria-label={on ? ariaLabels.on : ariaLabels.off}
-        className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium whitespace-nowrap transition-[transform,background-color,border-color] focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-900/15 active:scale-[0.98] ${
+        className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full border px-4 py-3 text-sm font-medium whitespace-nowrap transition-[transform,background-color,border-color] focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-900/15 active:scale-[0.98] ${
           on
-            ? "border-brand bg-white text-brand hover:bg-gray-50"
+            ? "border-transparent bg-gray-100 text-gray-900 hover:bg-gray-200"
             : tone === "primary"
-              ? "border-brand bg-brand text-on-accent hover:bg-brand-hover"
-              : "border-gray-300 bg-white text-gray-900 hover:bg-gray-50"
+              ? "border-gray-900 bg-gray-900 text-white hover:bg-gray-800"
+              : "border-transparent bg-gray-100 text-gray-900 hover:bg-gray-200"
         }`}
       >
         <span key={popKey} className={popKey > 0 ? "posto-pop" : undefined}>

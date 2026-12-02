@@ -1,5 +1,6 @@
 "use client";
 
+import { segmentedItemClass, segmentedTrackClass } from "@/lib/ui";
 import { useState, type ReactNode } from "react";
 
 /** Événements / Lieux switch for the favourites page: one tap, no scrolling
@@ -24,7 +25,7 @@ export function FavoritesTabs({
 
   return (
     <>
-      <div role="tablist" aria-label="Type de favoris" className="mb-6 flex w-full gap-1 rounded-lg border border-gray-300 bg-white p-0.5 sm:w-fit">
+      <div role="tablist" aria-label="Type de favoris" className={`mb-6 w-full sm:w-fit ${segmentedTrackClass}`}>
         {options.map((option) => (
           <button
             key={option.value}
@@ -34,12 +35,10 @@ export function FavoritesTabs({
             aria-selected={tab === option.value}
             aria-controls={`favorites-panel-${option.value}`}
             onClick={() => setTab(option.value)}
-            className={`min-h-9 flex-1 rounded-md px-4 py-1.5 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20 sm:flex-none ${
-              tab === option.value ? "bg-gray-900 text-white" : "text-gray-600 hover:bg-gray-100"
-            }`}
+            className={segmentedItemClass(tab === option.value, "px-4 sm:flex-none")}
           >
             {option.label}
-            <span className={`ml-1.5 text-xs ${tab === option.value ? "text-white/70" : "text-gray-500"}`}>{option.count}</span>
+            <span className="ml-1.5 text-xs font-medium text-gray-500 tabular-nums">{option.count}</span>
           </button>
         ))}
       </div>

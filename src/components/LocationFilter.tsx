@@ -130,11 +130,11 @@ export function LocationFilter({
           handed to it (the mobile grid row — see HomeExplorer.tsx) instead
           of sitting content-sized inside a stretched box with dead space
           next to it. */}
-      <div className="flex min-w-0 items-center gap-1 rounded-lg border border-gray-300 bg-white p-0.5 text-xs">
+      <div className="flex min-w-0 items-center gap-1 rounded-full border border-gray-300 bg-white p-0.5 text-xs">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex min-h-8 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-md px-2.5 py-1 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20"
+          className="flex min-h-8 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20"
         >
           <span className="flex min-w-0 items-center gap-1.5">
             <PinIcon />

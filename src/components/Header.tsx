@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
-import { buttonClass } from "@/lib/ui";
+import { buttonClass, segmentedItemClass, segmentedTrackClass } from "@/lib/ui";
 import { Logo } from "@/components/Logo";
 
-const navLinkClass =
-  "inline-flex min-h-10 items-center rounded-full px-4 py-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/30";
 
 export function Header({ user }: { user: User | null }) {
   const pathname = usePathname();
@@ -20,14 +18,14 @@ export function Header({ user }: { user: User | null }) {
 
   function linkClass(href: string) {
     const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-    return `${navLinkClass} ${active ? "font-semibold bg-brand/10 text-brand" : "font-medium text-gray-600 hover:bg-gray-50 hover:text-gray-900"}`;
+    return segmentedItemClass(active, "inline-flex items-center px-4");
   }
 
   return (
     <header
-      className="sticky top-0 z-40 hidden border-b border-gray-200/80 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:block"
+      className="sticky top-0 z-40 hidden border-b border-gray-200 bg-white pt-[env(safe-area-inset-top)] md:block"
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5">
         <Link
           href="/"
           aria-label="Posto, accueil"
@@ -35,29 +33,34 @@ export function Header({ user }: { user: User | null }) {
         >
           <Logo size={32} />
         </Link>
-        <nav className="hidden items-center gap-2 text-sm md:flex">
-          <Link href="/" className={linkClass("/")}>
-            Découvrir
-          </Link>
-          <Link href="/map" className={linkClass("/map")}>
-            Carte
-          </Link>
-          <Link href="/favorites" className={linkClass("/favorites")}>Favoris</Link>
-          {user ? (
-            <Link href="/account" className={linkClass("/account")}>
-              Mon compte
+        <div className="flex items-center gap-3">
+          <nav aria-label="Navigation principale" className={segmentedTrackClass}>
+            <Link href="/" className={linkClass("/")} aria-current={pathname === "/" ? "page" : undefined}>
+              Découvrir
             </Link>
-          ) : (
+            <Link href="/map" className={linkClass("/map")} aria-current={pathname.startsWith("/map") ? "page" : undefined}>
+              Carte
+            </Link>
+            <Link href="/favorites" className={linkClass("/favorites")} aria-current={pathname.startsWith("/favorites") ? "page" : undefined}>
+              Favoris
+            </Link>
+            {user && (
+              <Link href="/account" className={linkClass("/account")} aria-current={pathname.startsWith("/account") ? "page" : undefined}>
+                Mon compte
+              </Link>
+            )}
+          </nav>
+          {!user && (
             <>
-              <Link href="/login" className={linkClass("/login")}>
+              <Link href="/login" className="rounded-full px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:text-gray-900">
                 Connexion
               </Link>
-              <Link href="/signup" className={buttonClass("compact", "", "ink")}>
+              <Link href="/signup" className={buttonClass("compact", "", "secondary")}>
                 S’inscrire
               </Link>
             </>
           )}
-        </nav>
+        </div>
       </div>
     </header>
   );

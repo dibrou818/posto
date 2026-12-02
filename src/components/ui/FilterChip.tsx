@@ -117,13 +117,13 @@ export function FilterChip({
           content-sized button in an otherwise-wide box; on desktop, where
           the row never forces a chip wider than its own content, flex-1
           has nothing to grow into and this renders exactly as before. */}
-      <div className="flex min-w-0 items-center gap-1 rounded-lg border border-gray-300 bg-white p-0.5 text-xs">
+      <div className="flex min-w-0 items-center gap-1 rounded-full border border-gray-300 bg-white p-0.5 text-xs">
         <button
           type="button"
           ref={triggerRef}
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex min-h-8 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-md px-2.5 py-1 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20"
+          className="flex min-h-8 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20"
         >
           <span className="flex min-w-0 items-center gap-1.5">
             {icon}
@@ -198,11 +198,11 @@ export function FilterButton({
 }) {
   return (
     <div className="min-w-0">
-      <div className="flex min-w-0 items-center gap-1 rounded-lg border border-gray-300 bg-white p-0.5 text-xs">
+      <div className="flex min-w-0 items-center gap-1 rounded-full border border-gray-300 bg-white p-0.5 text-xs">
         <button
           type="button"
           onClick={onClick}
-          className={`flex min-h-8 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20 ${
+          className={`flex min-h-8 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20 ${
             count > 0 ? "bg-gray-900 text-white" : "text-gray-700 hover:bg-gray-50"
           }`}
         >

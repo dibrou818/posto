@@ -82,7 +82,7 @@ export function PhoneField({
           type="tel"
           value={local}
           onChange={(e) => setLocal(e.target.value)}
-          placeholder="6 12 34 56 78"
+          placeholder="Exemple : 6 12 34 56 78"
           aria-label="Numéro local"
           className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 transition-colors focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10"
         />

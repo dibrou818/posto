@@ -180,7 +180,7 @@ export function OpeningHoursForm({
                   addZone();
                 }
               }}
-              placeholder="Ex : Bassin extérieur"
+              placeholder="Exemple : Bassin extérieur"
               aria-label="Nom de la zone"
               className="min-h-11 min-w-[12rem] flex-1 rounded-xl border border-gray-300 bg-white px-3 text-base text-gray-900 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10"
             />

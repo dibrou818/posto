@@ -60,7 +60,7 @@ export function ShareButton({ title, text }: { title: string; text: string }) {
         onClick={handleShare}
         aria-label="Partager"
         title="Partager"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-white/92 text-gray-900 shadow-lg backdrop-blur-md transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-900 transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
       >
         <ShareIcon />
       </button>

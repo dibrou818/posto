@@ -86,7 +86,7 @@ export function EventForm({
           <TextField
             label="Âge ou conditions"
             name="restrictions"
-            placeholder="Ex : dès 8 ans, console fournie"
+            placeholder="Exemple : dès 8 ans, console fournie"
             maxLength={RESTRICTIONS_MAX_LENGTH}
             defaultValue={event?.restrictions ?? ""}
           />

@@ -12,18 +12,17 @@
   --muted: #4d5973;
   --radius-control: 0.75rem;
   --radius-card: 1rem;
-  --shadow-card: 0 1px 2px rgb(23 33 59 / 5%);
+  --shadow-card: none;
   --shadow-float: 0 8px 24px rgb(23 33 59 / 10%);
 }
 
-/* Identité Posto :
-   - rouge de marque #FF4041 (brand-vivid) : logo, illustrations, grandes surfaces, points sur la carte ;
-   - rouge profond #D92D2D (brand) : un seul bouton principal par écran et l'élément sélectionné
-     (blanc dessus : contraste 4,8, lisible) ;
-   - bleu nuit #17213B (encre) et ses gris : texte, liens, boutons secondaires, anneaux de focus ;
-   - vert = ouvert ; « fermé » est gris (indisponible, pas une erreur) ; le rouge danger reste
-     réservé aux erreurs et suppressions, toujours avec une icône ou un libellé explicite.
-   Les gris de Tailwind sont remplacés par une échelle de gris bleutés ancrée sur le bleu nuit. */
+/* Identité Posto : une base neutre (blanc, encre #17213B, gris), la couleur ne sert qu'à signaler.
+   - Encre : l'action principale de chaque écran (pilule pleine), le texte, l'élément sélectionné.
+   - Gris : tout le reste (boutons secondaires, fonds légers, traits fins).
+   - États : vert = ouvert / c'est bon ; orange = à vérifier / ferme bientôt ; rouge = bloquant,
+     erreur ou suppression, toujours avec une icône ou un texte. « Fermé » est gris.
+   - Accent unique, le rouge de marque #FF4041 (brand-vivid) : le logo et les événements sur la carte.
+   Une seule police (Geist). Les gris de Tailwind sont une échelle de gris bleutés ancrée sur l'encre. */
 @theme {
   --color-gray-50: #f8f9fc;
   --color-gray-100: #e7e9ed;
@@ -56,7 +55,8 @@
 }
 
 @theme inline {
-  --font-display: var(--font-bricolage);
+  /* One typeface everywhere: titles are Geist too, set apart by size and weight. */
+  --font-display: var(--font-geist-sans);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -206,22 +206,15 @@ button:disabled { cursor: not-allowed; }
 }
 .posto-pop { animation: posto-pop 280ms ease-out; }
 
-/* Skeleton shimmer for loading cards. */
-@keyframes posto-shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-.posto-skeleton {
-  background: linear-gradient(90deg, var(--color-gray-100) 25%, var(--color-gray-50) 50%, var(--color-gray-100) 75%);
-  background-size: 200% 100%;
-  animation: posto-shimmer 1.4s linear infinite;
-}
+/* Loading placeholders: plain gray blocks shaped like the final content.
+   No looping shimmer: nothing on screen animates for decoration. */
+.posto-skeleton { background: var(--color-gray-100); }
 
 .posto-page { width: 100%; max-width: 72rem; margin-inline: auto; padding: 2rem 1rem 3rem; }
-/* Titles are set in Bricolage (the logo's family) at 600: the brand's voice
-   on headings, Geist for everything else. */
-.posto-title { font-family: var(--font-bricolage), var(--font-geist-sans), sans-serif; font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
-.posto-heading { font-family: var(--font-bricolage), var(--font-geist-sans), sans-serif; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+/* Hierarchy by size and weight, never by color: screen title 24px, section
+   title 18px, both semibold with slightly tightened letters. */
+.posto-title { font-size: 1.5rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; }
+.posto-heading { font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
 @media (min-width: 768px) { .posto-page { padding: 2.5rem 1.5rem 4rem; } }
 
 /* Systemic safety net: no element (a long untruncated city/place name, a
@@ -249,9 +242,9 @@ body {
 /* Shared native-feeling grammar for consumer detail screens. */
 .posto-detail-page { width: 100%; max-width: 54rem; margin-inline: auto; padding: 0 1rem 3rem; }
 .posto-detail-hero { position: relative; height: clamp(18rem, 58vw, 26rem); overflow: hidden; border-radius: 2rem; background: var(--color-gray-100); }
-.posto-detail-card { border: 1px solid var(--border); border-radius: 1.25rem; background: var(--surface); box-shadow: var(--shadow-card); }
+.posto-detail-card { border: 1px solid var(--border); border-radius: 1.25rem; background: var(--surface); }
 .posto-section { margin-top: 2rem; }
-.posto-section-title { margin-bottom: .75rem; font-family: var(--font-bricolage), var(--font-geist-sans), sans-serif; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.posto-section-title { margin-bottom: .75rem; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
 .posto-action-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .625rem; }
 .posto-action-bar > * { min-width: 0; }
 .posto-action-bar > * > button, .posto-action-bar > a { width: 100%; min-height: 3rem; }
@@ -262,8 +255,8 @@ body {
 }
 @media (min-width: 640px) { .posto-detail-page { padding-top: 2rem; } }
 @media (hover: hover) {
-  .posto-interactive-card { transition: box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .posto-interactive-card:hover { box-shadow: var(--shadow-float); border-color: var(--color-gray-300); }
+  .posto-interactive-card { transition: border-color 200ms ease, background-color 200ms ease; }
+  .posto-interactive-card:hover { border-color: var(--color-gray-300); }
 }
 
 /* iOS Safari auto-zooms the page when focusing a text input smaller than
@@ -382,8 +375,8 @@ body {
    centred dialog and only fades in. */
 @keyframes posto-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes posto-fade-in { from { opacity: 0; } to { opacity: 1; } }
-.posto-sheet-in { animation: posto-sheet-in 260ms cubic-bezier(0.32, 0.72, 0, 1); }
-.posto-fade-in { animation: posto-fade-in 180ms ease-out; }
+.posto-sheet-in { animation: posto-sheet-in 220ms cubic-bezier(0.32, 0.72, 0, 1); }
+.posto-fade-in { animation: posto-fade-in 200ms ease-out; }
 @media (min-width: 768px) { .posto-sheet-in { animation: posto-fade-in 180ms ease-out; } }
 
 /* The map's results sheet rests along the bottom edge on phones/tablets:
