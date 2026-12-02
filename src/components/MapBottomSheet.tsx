@@ -10,7 +10,8 @@ import { formatEventDateBadge } from "@/lib/eventSchedule";
 
 // Mirrors Map.tsx's marker/popup blue, so the sheet reads as the same
 // object as the pin the user just tapped.
-const EVENT_COLOR = "#1b4ef5";
+// Text on the light gray chip: the deep red reads, the vivid one is too light.
+const EVENT_COLOR = "#d92d2d";
 
 function PinIcon() {
   return (
@@ -41,10 +42,10 @@ function PlaceBadge({ place }: { place: PlaceWithRelations }) {
   return (
     <span
       className={`flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-        status.open ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+        status.open ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-700"
       }`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${status.open ? "bg-green-500" : "bg-red-500"}`} />
+      <span className={`h-1.5 w-1.5 rounded-full ${status.open ? "bg-green-500" : "bg-gray-500"}`} />
       {formatOpenStatus(status)}
     </span>
   );

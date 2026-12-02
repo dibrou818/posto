@@ -6,7 +6,7 @@
   --foreground: #17213b;
   --surface: #ffffff;
   --border: #dce3ee;
-  --brand: #1b4ef5;
+  --brand: #d92d2d;
   --ink: #17213b;
   --soft: #e7e9ed;
   --muted: #4d5973;
@@ -16,9 +16,14 @@
   --shadow-float: 0 8px 24px rgb(23 33 59 / 10%);
 }
 
-/* Identité Posto : bleu principal #1B4EF5, bleu nuit #17213B (texte et éléments actifs), gris clair #E7E9ED
-   (badges, fonds secondaires), blanc (fond de l'app et cartes). Les gris de Tailwind sont
-   remplacés par une échelle de gris bleutés ancrée sur le bleu nuit, pour que tout reste dans la même famille. */
+/* Identité Posto :
+   - rouge de marque #FF4041 (brand-vivid) : logo, illustrations, grandes surfaces, points sur la carte ;
+   - rouge profond #D92D2D (brand) : un seul bouton principal par écran et l'élément sélectionné
+     (blanc dessus : contraste 4,8, lisible) ;
+   - bleu nuit #17213B (encre) et ses gris : texte, liens, boutons secondaires, anneaux de focus ;
+   - vert = ouvert ; « fermé » est gris (indisponible, pas une erreur) ; le rouge danger reste
+     réservé aux erreurs et suppressions, toujours avec une icône ou un libellé explicite.
+   Les gris de Tailwind sont remplacés par une échelle de gris bleutés ancrée sur le bleu nuit. */
 @theme {
   --color-gray-50: #f8f9fc;
   --color-gray-100: #e7e9ed;
@@ -30,8 +35,9 @@
   --color-gray-700: #343f58;
   --color-gray-800: #232d46;
   --color-gray-900: #17213b;
-  --color-brand: #1b4ef5;
-  --color-brand-hover: #1640d0;
+  --color-brand: #d92d2d;
+  --color-brand-hover: #bf2424;
+  --color-brand-vivid: #ff4041;
   --color-soft: #e7e9ed;
   --color-on-accent: #ffffff;
   --color-danger: #dc2626;
@@ -61,13 +67,13 @@
    replaced: every gray-N / white utility flips, so bg-gray-900 text-white
    ("selected" chips and dark buttons) turns into a light chip with dark text
    on its own. Anything that must stay white or red whatever the theme —
-   text on the brand blue, on photos, on a delete button — uses text-on-accent
+   text on the brand red, on photos, on a delete button — uses text-on-accent
    / bg-danger instead. The pro dashboard is kept light (.theme-light).
    The map and its popups stay in their own light style. */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    /* Neutral graphite, not navy: the content (photos, the blue accent,
+    /* Neutral graphite, not navy: the content (photos, the red accent,
        status dots) carries the color, the surfaces stay out of the way. */
     --background: #111112;
     --foreground: #f2f2f3;
@@ -76,7 +82,7 @@
     --ink: #f2f2f3;
     --soft: #1f1f21;
     --muted: #a8a8ad;
-    --brand: #3f68ff;
+    --brand: #e5383b;
     --color-white: #111112;
     --color-gray-50: #18181a;
     --color-gray-100: #1f1f21;
@@ -88,8 +94,9 @@
     --color-gray-700: #c8c8cc;
     --color-gray-800: #e1e1e4;
     --color-gray-900: #f2f2f3;
-    --color-brand: #3f68ff;
-    --color-brand-hover: #5a7fff;
+    /* Balanced red: white text on it (4.2) and red on the graphite page (4.5). */
+    --color-brand: #e5383b;
+    --color-brand-hover: #ef4444;
     --color-soft: #1f1f21;
     --color-green-50: #0f2a1c;
     --color-green-100: #123522;
@@ -132,7 +139,7 @@
   --ink: #17213b;
   --soft: #e7e9ed;
   --muted: #4d5973;
-  --brand: #1b4ef5;
+  --brand: #d92d2d;
   --color-white: #ffffff;
   --color-gray-50: #f8f9fc;
   --color-gray-100: #e7e9ed;
@@ -144,8 +151,8 @@
   --color-gray-700: #343f58;
   --color-gray-800: #232d46;
   --color-gray-900: #17213b;
-  --color-brand: #1b4ef5;
-  --color-brand-hover: #1640d0;
+  --color-brand: #d92d2d;
+  --color-brand-hover: #bf2424;
   --color-soft: #e7e9ed;
   --color-green-50: #f0fdf4;
   --color-green-100: #dcfce7;
@@ -179,7 +186,7 @@
   color: #17213b;
 }
 
-:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 button:not(:disabled), select { cursor: pointer; }
 button:disabled { cursor: not-allowed; }

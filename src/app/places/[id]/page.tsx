@@ -298,7 +298,7 @@ export default async function PlacePage({
                       a hard, mid-character clip. */}
                   <Link
                     href={`/events/${event.id}`}
-                    className="posto-detail-card posto-interactive-card flex min-h-32 overflow-hidden text-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/10"
+                    className="posto-detail-card posto-interactive-card flex min-h-32 overflow-hidden text-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-900/10"
                   >
                     <div className="flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 border-r border-gray-100 bg-gray-50 px-1 text-center">
                       <span className="text-xs text-gray-500">

@@ -6,14 +6,14 @@ import { formatOpenStatus, openStatusTone, type OpenStatus, type OpenStatusTone 
 export const STATUS_DOT: Record<OpenStatusTone, string> = {
   open: "bg-green-500",
   soon: "bg-amber-500",
-  closed: "bg-red-500",
+  closed: "bg-gray-500",
   unknown: "bg-gray-400",
 };
 
 export const STATUS_TEXT: Record<OpenStatusTone, string> = {
   open: "text-green-700",
   soon: "text-amber-700",
-  closed: "text-red-600",
+  closed: "text-gray-600",
   unknown: "text-gray-500",
 };
 

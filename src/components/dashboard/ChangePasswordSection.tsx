@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/ui/FormError";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { TextField } from "@/components/ui/TextField";
@@ -124,7 +125,7 @@ export function ChangePasswordSection({ email }: { email: string }) {
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <FormError>{error}</FormError>}
           <div className="flex items-center gap-3">
             <Button type="submit" size="compact" disabled={saving}>
               {saving ? "Enregistrement…" : "Modifier le mot de passe"}

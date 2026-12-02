@@ -98,7 +98,7 @@ export function FiltersSheet({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="min-h-11 flex-1 rounded-xl bg-brand px-5 text-sm font-semibold text-on-accent transition-colors hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+                className="min-h-11 flex-1 rounded-xl bg-brand px-5 text-sm font-semibold text-on-accent transition-colors hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/40"
               >
                 {resultCount === 0
                   ? "Aucun résultat"

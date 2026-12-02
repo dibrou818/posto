@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/ui/FormError";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -15,7 +16,7 @@ function BookmarkIcon({ filled }: { filled: boolean }) {
 
 /** The one "keep this" control shared by place pages (Suivre) and event
  * pages (Enregistrer) — same shape, same icon, same colours, so the two
- * read as the same gesture. Solid brand blue while there's something to
+ * read as the same gesture. Solid brand red while there's something to
  * do, outlined once done; the only blue button on those pages, which is
  * what sets it apart from the neutral info/link buttons around it. */
 export function FavoriteActionButton({
@@ -71,7 +72,7 @@ export function FavoriteActionButton({
         onClick={toggle}
         aria-pressed={on}
         aria-label={on ? ariaLabels.on : ariaLabels.off}
-        className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium whitespace-nowrap transition-[transform,background-color,border-color] focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/15 active:scale-[0.98] ${
+        className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium whitespace-nowrap transition-[transform,background-color,border-color] focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-900/15 active:scale-[0.98] ${
           on
             ? "border-brand bg-white text-brand hover:bg-gray-50"
             : tone === "primary"
@@ -84,7 +85,7 @@ export function FavoriteActionButton({
         </span>
         {on ? labels.on : labels.off}
       </button>
-      {error && <p role="alert" className="max-w-64 text-sm text-red-700">{error}</p>}
+      {error && <FormError className="max-w-64">{error}</FormError>}
       {promptOpen && (
         <LoginPrompt title={prompt.title} description={prompt.description} onClose={() => setPromptOpen(false)} />
       )}

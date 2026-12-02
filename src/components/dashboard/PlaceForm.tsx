@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/ui/FormError";
 import { useState } from "react";
 import type { Tables } from "@/types/database.types";
 import type { Tag } from "@/lib/queries";
@@ -179,7 +180,7 @@ export function PlaceForm({
         </FormSection>
       )}
 
-      {error && <p className="pb-2 text-sm text-red-600">{error}</p>}
+      {error && <FormError className="pb-2">{error}</FormError>}
 
       <FormActions>
         <SaveButton disabled={coverUpload.uploading || galleryUpload.uploading}>

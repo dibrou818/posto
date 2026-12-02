@@ -11,7 +11,7 @@ function describe(status: OpenStatus): string {
 const BOX = {
   open: "bg-green-50 text-green-800",
   soon: "bg-amber-50 text-amber-900",
-  closed: "bg-red-50 text-red-800",
+  closed: "bg-gray-100 text-gray-700",
   unknown: "bg-gray-100 text-gray-700",
 } as const;
 

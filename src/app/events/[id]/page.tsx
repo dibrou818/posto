@@ -170,7 +170,7 @@ export default async function EventPage({
         </span>
       </div>
 
-      <p className="mt-2 text-base font-medium leading-relaxed text-brand tabular-nums">{dateLabel}</p>
+      <p className="mt-2 text-base font-medium leading-relaxed text-gray-900 tabular-nums">{dateLabel}</p>
 
       <div className="posto-action-bar mt-5">
         <SaveEventButton
@@ -228,7 +228,7 @@ export default async function EventPage({
         <h2 className="posto-section-title">Lieu</h2>
         <Link
           href={`/places/${place.id}`}
-          className="posto-detail-card posto-interactive-card flex min-h-20 items-center gap-3 p-3 text-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/10"
+          className="posto-detail-card posto-interactive-card flex min-h-20 items-center gap-3 p-3 text-sm focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-900/10"
         >
           <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-gray-100">
             {place.cover_photo_url && (

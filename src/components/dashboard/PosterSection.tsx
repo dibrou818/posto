@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/ui/FormError";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Event } from "@/lib/queries";
@@ -159,7 +160,7 @@ export function PosterSection({
             </span>
           )}
         </div>
-        {error && <p className="text-xs text-red-600">{error}</p>}
+        {error && <FormError>{error}</FormError>}
         {posterUrl && (
           <div className="flex items-center gap-3">
             <a

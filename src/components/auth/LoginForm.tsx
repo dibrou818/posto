@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/ui/FormError";
 import { safeAuthRedirect } from "@/lib/authRedirect";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -54,7 +55,7 @@ export function LoginForm({ nextPath = "/account" }: { nextPath?: string }) {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
-      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <FormError boxed>{error}</FormError>}
       <Button type="submit" disabled={loading} className="mt-1">
         {loading ? "Connexion…" : "Se connecter"}
       </Button>
