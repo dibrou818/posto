@@ -20,7 +20,7 @@ function formatHourRanges(day: DaySchedule): string | null {
 // next to the hour ranges it's summarizing, would read as two competing
 // status indicators instead of one detail line.
 function openLabelClass(open: boolean) {
-  return open ? "text-green-600" : "text-red-600";
+  return open ? "text-green-600" : "text-gray-600";
 }
 
 /** Collapsible weekly schedule: shows only today's hours by default, and
@@ -59,7 +59,7 @@ export function OpeningHoursAccordion({
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
         aria-controls={panelId}
-        className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/10"
+        className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-900/10"
       >
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="font-medium text-gray-900">Aujourd&apos;hui · {today.label}</span>

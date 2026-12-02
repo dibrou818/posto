@@ -17,8 +17,13 @@ export const LOCATE_ZOOM = 13;
 // The classic "recenter on me" navigation arrow used by most map apps
 // (Google Maps, Apple Maps, etc.) — a simple filled arrowhead pointing
 // up-right, rather than a crosshair.
+//
+// "You are here" stays blue on purpose, not Posto red: every map app draws
+// the user's own position in blue, and red is already the events' color.
+const USER_BLUE = "#1b4ef5";
+
 function locateButtonIcon(status: LocateStatus) {
-  const color = status === "active" ? "#1b4ef5" : status === "denied" ? "#dc2626" : "#4d5973";
+  const color = status === "active" ? USER_BLUE : status === "denied" ? "#dc2626" : "#4d5973";
   return `
     <svg viewBox="0 0 24 24" width="18" height="18" fill="${color}" stroke="${color}" stroke-width="1" stroke-linejoin="round">
       <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>

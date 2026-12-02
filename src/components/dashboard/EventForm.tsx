@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/ui/FormError";
 import { useState } from "react";
 import type { Event, Tag } from "@/lib/queries";
 import { compactInputClass, labelClass } from "@/lib/ui";
@@ -122,7 +123,7 @@ export function EventForm({
           {!coverPhotoUrl && placeCoverPhotoUrl && (
             <p className="mt-1 text-sm text-gray-500">La photo du lieu sera utilisée par défaut.</p>
           )}
-          {uploadError && <p className="mt-1 text-sm text-red-600">{uploadError}</p>}
+          {uploadError && <FormError className="mt-1">{uploadError}</FormError>}
         </div>
       </FormSection>
 

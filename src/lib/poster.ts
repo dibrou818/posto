@@ -13,7 +13,7 @@ const FONT_STACK = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 // Same blue used for event pins/markers elsewhere (Map.tsx's EVENT_COLOR)
 // — the poster should read as unmistakably "Posto" at a glance, not a
 // generic flyer.
-const ACCENT = "#1b4ef5";
+const ACCENT = "#d92d2d";
 
 export type PosterEventData = {
   title: string;

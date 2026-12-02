@@ -42,6 +42,8 @@ export const metadata: Metadata = {
   // wherever a given deployment (localhost, a preview branch) actually runs.
   metadataBase: new URL("https://goposto.com"),
   title: SITE_NAME,
+  // Name under the icon when the site is added to an iPhone home screen.
+  appleWebApp: { title: "Posto" },
   description: SITE_DESCRIPTION,
   // Site-wide fallback — any page without its own generateMetadata (or one
   // that returns {} because the id it looked up doesn't exist) still gets a

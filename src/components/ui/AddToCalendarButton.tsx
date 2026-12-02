@@ -189,7 +189,7 @@ export function AddToCalendarButton({ event }: { event: CalendarEventInput }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-900 transition-[transform,background-color] hover:bg-gray-50 active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/15"
+        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm font-medium whitespace-nowrap text-gray-900 transition-[transform,background-color] hover:bg-gray-50 active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-900/15"
       >
         <CalendarIcon />
         Calendrier

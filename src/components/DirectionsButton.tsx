@@ -6,7 +6,7 @@ export function DirectionsButton({ lat, lng, primary = false }: { lat: number; l
       href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium whitespace-nowrap transition-[transform,background-color] active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/15 ${primary ? "border-brand bg-brand text-on-accent hover:bg-brand-hover" : "border-gray-300 bg-white text-gray-900 hover:bg-gray-50"}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium whitespace-nowrap transition-[transform,background-color] active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-gray-900/15 ${primary ? "border-brand bg-brand text-on-accent hover:bg-brand-hover" : "border-gray-300 bg-white text-gray-900 hover:bg-gray-50"}`}
     >
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" className="h-4 w-4" aria-hidden="true">
         <path d="M17 3 3 8.5l5.5 2L10.5 17 17 3Z" strokeLinejoin="round" />

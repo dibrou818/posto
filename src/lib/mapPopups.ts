@@ -9,11 +9,11 @@
 // photos gets the exact same swipe/arrow navigation in its popup as on its
 // full page instead of a second, plain-<img> reimplementation.
 
-// Bleu principal, distinct from the navy place dot — a glance at the map (or a
+// Rouge de marque, distinct from the navy place dot — a glance at the map (or a
 // popup) tells places and events apart even before opening anything. Also
 // used by Map.tsx itself for the events layer's paint color, so this is the
 // one place that actually owns the value.
-export const EVENT_COLOR = "#1b4ef5";
+export const EVENT_COLOR = "#ff4041";
 // Same reasoning as EVENT_COLOR above — Map.tsx's own place-marker paint
 // color, exported so anything else that needs to draw "this is a place, in
 // Posto's own colors" (LocationMiniMapCanvas included) never has to

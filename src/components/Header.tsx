@@ -7,7 +7,7 @@ import { buttonClass } from "@/lib/ui";
 import { Logo } from "@/components/Logo";
 
 const navLinkClass =
-  "inline-flex min-h-10 items-center rounded-full px-4 py-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30";
+  "inline-flex min-h-10 items-center rounded-full px-4 py-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/30";
 
 export function Header({ user }: { user: User | null }) {
   const pathname = usePathname();
@@ -52,7 +52,7 @@ export function Header({ user }: { user: User | null }) {
               <Link href="/login" className={linkClass("/login")}>
                 Connexion
               </Link>
-              <Link href="/signup" className={buttonClass("compact")}>
+              <Link href="/signup" className={buttonClass("compact", "", "ink")}>
                 S’inscrire
               </Link>
             </>

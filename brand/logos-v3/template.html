@@ -1,0 +1,262 @@
+<meta charset="utf-8">
+<title>Posto, trois directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Plus+Jakarta+Sans:wght@800&family=Outfit:wght@600&family=Fraunces:opsz,wght@9..144,600&display=swap">
+<style>
+/* Layout: one board per direction, stacked; inside, a light tile and a dark tile side by side, then a size ladder and a header mock. */
+:root {
+  --page: #F3F2F0; --surface: #FFFFFF; --line: #E2DFDB; --fg: #1F1A18; --muted: #6B625D;
+  --tile-light: #FFFFFF; --tile-dark: #17110F; --on-dark: #F3ECE6;
+  --focus: #E8432E;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --body: "Inter", -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --page: #121010; --surface: #1C1817; --line: #2E2826; --fg: #F1ECE8; --muted: #A39A94; color-scheme: dark } }
+:root[data-theme="dark"] { --page: #121010; --surface: #1C1817; --line: #2E2826; --fg: #F1ECE8; --muted: #A39A94; color-scheme: dark }
+
+body { background: var(--page); color: var(--fg); font: 15px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 40px 64px; display: grid; gap: 40px; }
+header.top h1 { font: 700 clamp(28px, 4vw, 40px)/1.1 var(--display); margin: 0; letter-spacing: -.01em; }
+header.top p { margin: 8px 0 0; color: var(--muted); max-width: 62ch; }
+
+.board { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px; display: grid; gap: 22px; }
+.head { display: grid; gap: 6px; }
+.kind { font: 500 12px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.head h2 { font: 700 26px/1.15 var(--display); margin: 0; text-wrap: balance; }
+.head p { margin: 0; max-width: 68ch; color: var(--muted); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.tile { border-radius: 16px; aspect-ratio: 16 / 10; max-width: 100%; display: grid; place-items: center; position: relative; border: 1px solid var(--line); }
+.tile.light { background: var(--tile-light); }
+.tile.dark { background: var(--tile-dark); border-color: transparent; }
+.tile svg { width: min(46%, 220px); height: auto; }
+.tile .tag { position: absolute; left: 14px; top: 12px; font-size: 12px; color: #8A817C; }
+
+.ladder { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.rung { border-radius: 14px; padding: 16px; display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+.rung.light { background: var(--tile-light); border: 1px solid var(--line); }
+.rung.dark { background: var(--tile-dark); }
+.rung figure { margin: 0; display: grid; justify-items: center; gap: 6px; }
+.rung figcaption { font-size: 11px; color: #8A817C; font-variant-numeric: tabular-nums; }
+
+.mock { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+.mock .bar { display: flex; align-items: center; gap: 10px; padding: 14px 18px; }
+.mock .bar.light { background: var(--tile-light); color: #2A1B17; }
+.mock .bar.dark { background: var(--tile-dark); color: var(--on-dark); }
+.mock .bar svg { width: 30px; height: 30px; flex: none; }
+.mock .word { font-size: 24px; line-height: 1; letter-spacing: -.01em; }
+.mock .nav { margin-left: auto; display: flex; gap: 18px; font-size: 13px; opacity: .7; }
+
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; align-items: start; }
+.meta h3 { font: 600 13px/1 var(--body); margin: 0 0 10px; color: var(--muted); }
+.swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+.swatch { display: grid; gap: 6px; font-size: 12px; background: none; border: 0; padding: 0; color: var(--fg); cursor: pointer; text-align: left; font-family: var(--body); }
+.swatch i { display: block; width: 64px; height: 40px; border-radius: 10px; border: 1px solid var(--line); }
+.swatch code { font: 12px/1 ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); }
+.fontline { font-size: 14px; }
+.fontline b { font-weight: 600; }
+
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+button.copy { font: 500 13px/1 var(--body); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--page); color: var(--fg); cursor: pointer; }
+button.copy:hover { border-color: var(--focus); }
+button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+details { border-top: 1px solid var(--line); padding-top: 12px; }
+summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+pre { overflow-x: auto; background: var(--page); border-radius: 10px; padding: 12px; font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--page); padding: 10px 16px; border-radius: 10px; font-size: 13px; }
+.note { color: var(--muted); font-size: 13px; }
+
+[hidden] { display: none !important; }
+
+/* Version switcher */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--page); }
+.versions { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--page) 92%, transparent);
+  backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.versions .in { max-width: 1080px; margin: 0 auto; display: flex; align-items: center; gap: 16px; padding-block: 12px; flex-wrap: wrap; }
+.versions .brand { font: 700 15px/1 var(--display); margin-right: auto; }
+.versions nav { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.versions nav button { font: 500 13px/1 var(--body); color: var(--muted); background: none; border: 0; cursor: pointer; padding: 8px 12px; border-radius: 8px; white-space: nowrap; }
+.versions nav button small { font-size: 11px; opacity: .8; margin-left: 4px; }
+.versions nav button:hover { color: var(--fg); }
+.versions nav button[aria-current="page"] { background: var(--fg); color: var(--page); }
+
+/* Archive grids */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 10px; align-content: start; }
+.card .big svg { width: 112px; height: 112px; display: block; }
+.card .sizes { display: flex; align-items: flex-end; gap: 12px; padding: 10px; border-radius: 10px; background: var(--tile-dark); }
+.card .sizes svg { display: block; }
+.card h3 { margin: 0; font: 600 16px/1.2 var(--display); }
+.card p { margin: 0; font-size: 13px; color: var(--muted); }
+.card .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.chip { font-size: 11px; font-weight: 500; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.chip.ok { color: #1E7A46; border-color: #9BD3B0; }
+.chip.ko { color: #B23A2A; border-color: #EBB3AA; }
+.chip.mid { color: #8A5A00; border-color: #E8CB8A; }
+button.copy.small { padding: 7px 10px; font-size: 12px; }
+
+/* v4: logos only, on white */
+.plain.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 40px 28px; }
+.plain .pair { display: flex; align-items: center; gap: 20px; width: 100%; justify-content: center; }
+.plain .pair > svg { width: 96px; height: 96px; flex: none; }
+.plain .lock { flex: 1; min-width: 0; max-width: 300px; }
+.plain .lock svg { width: 100%; height: auto; }
+.top.extra { margin-top: 40px; }
+.top.extra h2 { margin: 0 0 6px; }
+.plain { background: #FFFFFF; border-radius: 20px; padding: 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 28px 20px; }
+.plain figure { margin: 0; display: grid; gap: 8px; justify-items: center; text-align: center; }
+.plain svg { width: 148px; height: 148px; display: block; }
+.plain figcaption { color: #2A1B17; font-size: 14px; font-weight: 600; }
+.plain figcaption span { display: block; font-weight: 400; font-size: 12px; color: #7A6F6A; max-width: 24ch; margin-top: 2px; }
+</style>
+
+<div class="versions"><div class="in">
+  <span class="brand">Posto · logos</span>
+  <nav aria-label="Versions">
+    <button type="button" data-view="v10">v10<small>2027</small></button>
+    <button type="button" data-view="v9">v9<small>twist</small></button>
+    <button type="button" data-view="v8">v8<small>logo</small></button>
+    <button type="button" data-view="v7">v7<small>combo</small></button>
+    <button type="button" data-view="v6">v6<small>proportions</small></button>
+    <button type="button" data-view="v5">v5<small>maison affinée</small></button>
+    <button type="button" data-view="v4">v4<small>ta maison</small></button>
+    <button type="button" data-view="v3">v3<small>3 directions</small></button>
+    <button type="button" data-view="v2">v2<small>5 pistes</small></button>
+    <button type="button" data-view="v1">v1<small>10 pistes</small></button>
+  </nav>
+</div></div>
+<div id="archive" class="wrap" hidden></div>
+<div class="wrap" id="current">
+  <header class="top">
+    <h1>Posto, trois directions</h1>
+    <p>Sans carte, sans repère, sans flèche, sans ticket. Chaque logo est testé sur fond clair et sombre, de l'icône d'app au favicon 16 px. « Copier » met le SVG dans ton presse-papiers ; les fichiers sont aussi dans brand/logos-v3/svg.</p>
+  </header>
+  <main id="boards" class="wrap" style="padding:0"></main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const DIRECTIONS = /*DIRECTIONS*/[];
+
+const sized = (svg, px) => svg.replace("<svg ", `<svg width="${px}" height="${px}" `);
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 1800);
+}
+
+function copy(text, label, pre) {
+  navigator.clipboard.writeText(text).then(
+    () => toast(`${label} copié`),
+    () => { pre.closest("details").open = true; const r = document.createRange(); r.selectNodeContents(pre);
+            const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Sélectionné : fais Cmd+C"); });
+}
+
+function board(d) {
+  const el = document.createElement("section");
+  el.className = "board";
+  el.innerHTML = `
+    <div class="head"><span class="kind">${d.kind}</span><h2>${d.name}</h2><p>${d.idea}</p></div>
+    <div class="tiles">
+      <div class="tile light"><span class="tag">Fond clair</span>${d.light}</div>
+      <div class="tile dark"><span class="tag">Fond sombre</span>${d.dark}</div>
+    </div>
+    <div class="ladder">
+      ${["light", "dark"].map(t => `<div class="rung ${t}">
+        ${[96, 64, 32, 16].map(px => `<figure>${sized(d.icon, px)}<figcaption>${px} px</figcaption></figure>`).join("")}
+        ${[32, 16].map(px => `<figure>${sized(d[t], px)}<figcaption>logo ${px}</figcaption></figure>`).join("")}
+      </div>`).join("")}
+    </div>
+    <div class="mock">
+      ${["light", "dark"].map(t => `<div class="bar ${t}">${d[t]}<span class="word" style="font-family:'${d.font}',sans-serif;font-weight:${d.weight}">posto</span><span class="nav"><span>Ce soir</span><span>Carte</span><span>Pros</span></span></div>`).join("")}
+    </div>
+    <div class="meta">
+      <div><h3>Palette</h3><div class="swatches">${d.palette.map(([n, h]) =>
+        `<button class="swatch" data-hex="${h}" type="button"><i style="background:${h}"></i>${n}<code>${h}</code></button>`).join("")}</div></div>
+      <div><h3>Typographie</h3><p class="fontline"><b style="font-family:'${d.font}',sans-serif;font-weight:${d.weight};font-size:22px">posto</b><br>${d.font} ${d.weight}, Google Fonts</p></div>
+      <div><h3>Fichiers SVG</h3><div class="actions">
+        <button class="copy" type="button" data-v="light">Copier logo clair</button>
+        <button class="copy" type="button" data-v="dark">Copier logo sombre</button>
+        <button class="copy" type="button" data-v="icon">Copier icône</button></div></div>
+    </div>
+    <details><summary>Voir le code SVG</summary><pre>${esc(d.light)}</pre></details>`;
+  const pre = el.querySelector("pre");
+  el.querySelectorAll("button.copy").forEach(b => b.addEventListener("click", () => {
+    const labels = { light: "Logo clair", dark: "Logo sombre", icon: "Icône" };
+    pre.textContent = d[b.dataset.v];
+    copy(d[b.dataset.v], labels[b.dataset.v], pre);
+  }));
+  el.querySelectorAll(".swatch").forEach(b => b.addEventListener("click", () => copy(b.dataset.hex, b.dataset.hex, pre)));
+  return el;
+}
+
+const root = document.getElementById("boards");
+DIRECTIONS.forEach(d => root.appendChild(board(d)));
+
+const ARCHIVES = /*ARCHIVES*/[];
+const chipClass = s => /Écarté/.test(s) ? "ko" : /Retenu|retenue/.test(s) ? "ok" : s ? "mid" : "";
+
+function archiveView(a) {
+  const el = document.getElementById("archive");
+  if (a.html) {
+    el.innerHTML = a.html;
+    el.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
+      const pre = document.getElementById(b.dataset.copy);
+      navigator.clipboard.writeText(pre.textContent).then(() => toast("SVG copié"),
+        () => { pre.hidden = false; const r = document.createRange(); r.selectNodeContents(pre);
+                const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Sélectionné : fais Cmd+C"); });
+    }));
+    return;
+  }
+  if (a.simple) {
+    el.innerHTML = `<header class="top"><h1>${a.title}</h1><p>${a.intro}</p></header>
+      <div class="plain${a.items.some(it => it.lockup) ? " wide" : ""}">${a.items.map((it, i) => `<figure>${it.lockup ? `<div class="pair">${it.svg}<div class="lock">${it.lockup}</div></div>` : it.svg}<figcaption>${String(i + 1).padStart(2, "0")} · ${it.name}<span>${it.desc}</span></figcaption></figure>`).join("")}</div>`
+      + (a.extra ? `<header class="top extra"><h2>${a.extra.title}</h2><p>${a.extra.intro}</p></header>
+      <div class="plain">${a.extra.items.map(it => `<figure>${it.svg}<figcaption>${it.name}<span>${it.desc}</span></figcaption></figure>`).join("")}</div>` : "");
+    return;
+  }
+  el.innerHTML = `<header class="top"><h1>${a.title}</h1><p>${a.intro}</p></header><div class="grid"></div>`;
+  const grid = el.querySelector(".grid");
+  a.items.forEach(it => {
+    const c = document.createElement("article");
+    c.className = "card";
+    c.innerHTML = `<div class="big">${it.svg}</div>
+      <div class="sizes">${[64, 32, 16].map(px => sized(it.svg, px)).join("")}</div>
+      <h3>${it.name}</h3><p>${it.desc}</p>
+      <div class="row">${it.status ? `<span class="chip ${chipClass(it.status)}">${it.status}</span>` : "<span></span>"}
+        <button class="copy small" type="button">Copier le SVG</button></div>
+      <details><summary>${it.file}</summary><pre></pre></details>`;
+    const pre = c.querySelector("pre");
+    pre.textContent = it.svg;
+    c.querySelector("button").addEventListener("click", () => copy(it.svg, it.name, pre));
+    grid.appendChild(c);
+  });
+}
+
+// Tabs switch the view in script. The hash only remembers the tab so a shared
+// link (…#v1) opens on it; the view never depends on hashchange firing.
+function show(id) {
+  id = id || "v10";
+  const arch = ARCHIVES.find(a => a.id === id);
+  const view = arch ? id : "v3";
+  document.getElementById("current").hidden = !!arch;
+  document.getElementById("archive").hidden = !arch;
+  if (arch) archiveView(arch);
+  document.querySelectorAll(".versions nav button").forEach(b =>
+    b.dataset.view === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".versions nav button").forEach(b => b.addEventListener("click", () => {
+  show(b.dataset.view);
+  try { if (location.hash !== "#" + b.dataset.view) location.hash = b.dataset.view; } catch (e) {}
+}));
+addEventListener("hashchange", () => show(location.hash.slice(1)));
+show(location.hash.slice(1));
+</script>
