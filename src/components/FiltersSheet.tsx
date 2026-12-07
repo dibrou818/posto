@@ -107,21 +107,6 @@ export function FiltersSheet({
             </div>
           }
         >
-          <div role="group" aria-label="En ce moment" className="pb-4">
-            <h3 className="mb-2.5 text-sm font-semibold text-gray-900">En ce moment</h3>
-            <button
-              type="button"
-              aria-pressed={filters.openNowOnly}
-              onClick={() => filters.setOpenNowOnly(!filters.openNowOnly)}
-              className={`min-h-10 rounded-full border px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/30 ${
-                filters.openNowOnly
-                  ? "border-gray-900 bg-gray-900 text-white"
-                  : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
-              }`}
-            >
-              Ouvert maintenant
-            </button>
-          </div>
           {showEventFilters && (
             <>
               <Choices

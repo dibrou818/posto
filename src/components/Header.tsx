@@ -3,9 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
-import { buttonClass, segmentedItemClass, segmentedTrackClass } from "@/lib/ui";
+import { segmentedItemClass, segmentedTrackClass } from "@/lib/ui";
 import { Logo } from "@/components/Logo";
 
+
+// Same destinations as the phone's tab bar; Profil sits apart as the avatar.
+const NAV = [
+  { href: "/", label: "Accueil" },
+  { href: "/discover", label: "Découvrir" },
+  { href: "/map", label: "Carte" },
+  { href: "/favorites", label: "Favoris" },
+];
 
 export function Header({ user }: { user: User | null }) {
   const pathname = usePathname();
@@ -35,31 +43,32 @@ export function Header({ user }: { user: User | null }) {
         </Link>
         <div className="flex items-center gap-3">
           <nav aria-label="Navigation principale" className={segmentedTrackClass}>
-            <Link href="/" className={linkClass("/")} aria-current={pathname === "/" ? "page" : undefined}>
-              Découvrir
-            </Link>
-            <Link href="/map" className={linkClass("/map")} aria-current={pathname.startsWith("/map") ? "page" : undefined}>
-              Carte
-            </Link>
-            <Link href="/favorites" className={linkClass("/favorites")} aria-current={pathname.startsWith("/favorites") ? "page" : undefined}>
-              Favoris
-            </Link>
-            {user && (
-              <Link href="/account" className={linkClass("/account")} aria-current={pathname.startsWith("/account") ? "page" : undefined}>
-                Mon compte
-              </Link>
-            )}
+            {NAV.map((item) => {
+              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              return (
+                <Link key={item.href} href={item.href} className={linkClass(item.href)} aria-current={active ? "page" : undefined}>
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
-          {!user && (
-            <>
-              <Link href="/login" className="rounded-full px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:text-gray-900">
-                Connexion
-              </Link>
-              <Link href="/signup" className={buttonClass("compact", "", "secondary")}>
-                S’inscrire
-              </Link>
-            </>
-          )}
+          {/* Profil is the avatar, signed in or not: a guest lands on a
+              profile page that invites them to create an account. */}
+          <Link
+            href="/account"
+            aria-label="Profil"
+            aria-current={pathname.startsWith("/account") ? "page" : undefined}
+            className={`grid size-9 place-items-center rounded-full text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/30 ${user ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
+          >
+            {user ? (
+              (user.email ?? "?").charAt(0).toUpperCase()
+            ) : (
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+              </svg>
+            )}
+          </Link>
         </div>
       </div>
     </header>

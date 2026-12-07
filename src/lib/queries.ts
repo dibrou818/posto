@@ -1,5 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/types/database.types";
+import { isEventOver } from "@/lib/eventSchedule";
+
+// Window for events with no end_datetime: they are kept while they may still
+// be running. Lists then drop the ones that have really ended (isEventOver).
+const OPEN_ENDED_LOOKBACK_HOURS = 12;
+
+/** PostgREST `or` filter for "upcoming or still under way": starts later,
+ * ends later, or has no end and started recently. Used by every
+ * upcoming-events query so an event in progress stays visible ("En ce
+ * moment") instead of disappearing the minute it starts. */
+function notFinishedEventsFilter(now = new Date()): string {
+  const nowIso = now.toISOString();
+  const lookback = new Date(now.getTime() - OPEN_ENDED_LOOKBACK_HOURS * 3_600_000).toISOString();
+  return `start_datetime.gte.${nowIso},end_datetime.gt.${nowIso},and(end_datetime.is.null,start_datetime.gte.${lookback})`;
+}
 
 export type Tag = Tables<"tags">;
 export type OpeningHour = Tables<"opening_hours">;
@@ -105,10 +120,10 @@ export async function getUpcomingEventsForPlace(
     .from("events")
     .select("*")
     .eq("place_id", placeId)
-    .gte("start_datetime", new Date().toISOString())
+    .or(notFinishedEventsFilter())
     .order("start_datetime");
   if (error) throw new Error(error.message);
-  return data;
+  return data.filter((e) => !isEventOver(e.start_datetime, e.end_datetime, e.duration_minutes));
 }
 
 // Nests the same place_tags(tags(*)) relation PLACE_SELECT uses, not just
@@ -148,7 +163,7 @@ export async function getUpcomingEvents(
   const { data, error } = await supabase
     .from("events")
     .select(EVENT_SELECT)
-    .gte("start_datetime", new Date().toISOString())
+    .or(notFinishedEventsFilter())
     .order("start_datetime")
     .limit(60);
   if (error) throw new Error(error.message);
@@ -174,7 +189,7 @@ export async function getUpcomingEventsPage(
   const { data, error } = await supabase
     .from("events")
     .select(EVENT_SELECT)
-    .gte("start_datetime", new Date().toISOString())
+    .or(notFinishedEventsFilter())
     .order("start_datetime")
     .order("id", { ascending: true })
     .range(offset, offset + limit - 1);
@@ -262,10 +277,32 @@ export async function getUpcomingEventsForPlaces(
     .from("events")
     .select(EVENT_SELECT)
     .in("place_id", placeIds)
-    .gte("start_datetime", new Date().toISOString())
+    .or(notFinishedEventsFilter())
     .order("start_datetime")
     .order("id", { ascending: true })
     .limit(limit);
+  if (error) throw new Error(error.message);
+  return (data as unknown as RawEventWithPlace[]).map(normalizeEvent);
+}
+
+/** Places by id, for a guest's favorites kept on their device. */
+export async function getPlacesByIds(
+  supabase: SupabaseClient<Database>,
+  ids: string[],
+): Promise<PlaceWithRelations[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase.from("places").select(PLACE_SELECT).in("id", ids);
+  if (error) throw new Error(error.message);
+  return (data as unknown as RawPlace[]).map(normalizePlace);
+}
+
+/** Events by id (past ones included), soonest first. */
+export async function getEventsByIds(
+  supabase: SupabaseClient<Database>,
+  ids: string[],
+): Promise<EventWithPlace[]> {
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase.from("events").select(EVENT_SELECT).in("id", ids).order("start_datetime");
   if (error) throw new Error(error.message);
   return (data as unknown as RawEventWithPlace[]).map(normalizeEvent);
 }

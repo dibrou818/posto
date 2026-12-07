@@ -41,11 +41,15 @@ export function EventCard({
   distanceKm,
   morph = true,
   variant = "auto",
+  eager = false,
 }: {
   event: EventWithPlace;
   distanceKm?: number;
   morph?: boolean;
   variant?: CardVariant;
+  /** For the first cards on screen: loads the photo right away, at high
+   * priority, instead of lazily (it is likely the page's largest image). */
+  eager?: boolean;
 }) {
   const c = cardClasses(variant);
   const coverPhotoUrl = event.cover_photo_url ?? event.place.cover_photo_url;
@@ -64,6 +68,8 @@ export function EventCard({
           fill
           sizes={variant === "tile" ? "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" : CARD_IMAGE_SIZES}
           className="object-cover"
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : "auto"}
         />
       ) : (
         <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-gray-500 [&_svg]:h-6 [&_svg]:w-6">

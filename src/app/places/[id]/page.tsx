@@ -8,7 +8,7 @@ import {
   getActivitiesForPlace,
   getUpcomingEventsForPlace,
 } from "@/lib/queries";
-import { getOpenStatus, listZoneNames } from "@/lib/opening-hours";
+import { formatOpenStatus, getOpenStatus, listZoneNames } from "@/lib/opening-hours";
 import { formatDuration, formatPrice } from "@/lib/eventSchedule";
 import { OpeningHoursAccordion } from "@/components/OpeningHoursAccordion";
 import { RestrictionsBadge } from "@/components/RestrictionsBadge";
@@ -27,6 +27,8 @@ import { FollowPlaceButton } from "@/components/consumer/FollowPlaceButton";
 import { OpenStatusBadge } from "@/components/OpenStatusBadge";
 import { ContactList } from "@/components/ContactList";
 import { DirectionsButton } from "@/components/DirectionsButton";
+import { DistanceFromUser } from "@/components/DistanceFromUser";
+import { FloatingActions } from "@/components/ui/FloatingActions";
 
 const eventDateFormatter = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
@@ -180,21 +182,35 @@ export default async function PlacePage({
 
       <div className="posto-detail-content pt-5 sm:pt-6">
 
-      <h1 className="posto-title min-w-0 break-words text-gray-900">{place.name}</h1>
-      <p className="mt-2 text-sm leading-relaxed text-gray-600">{place.address}</p>
-
-      <div className="mt-3">
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="posto-title min-w-0 break-words text-gray-900">{place.name}</h1>
         <OpenStatusBadge status={openStatus} />
       </div>
+      <p className="mt-2 text-[15px] leading-relaxed text-gray-600">
+        {place.address}
+        <DistanceFromUser lat={place.lat} lng={place.lng} prefix=" · " />
+      </p>
 
-      <div className="posto-action-bar mt-5">
-        <DirectionsButton lat={place.lat} lng={place.lng} primary />
-        <FollowPlaceButton
-          placeId={place.id}
-          userId={user?.id ?? null}
-          initialFollowing={Boolean(followResult.data)}
-        />
-      </div>
+      <FloatingActions
+        floating={
+          <>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-gray-900">{place.name}</p>
+              <p className="truncate text-xs text-gray-500">{formatOpenStatus(openStatus)}</p>
+            </div>
+            <DirectionsButton lat={place.lat} lng={place.lng} primary />
+          </>
+        }
+      >
+        <div className="posto-action-bar mt-5">
+          <DirectionsButton lat={place.lat} lng={place.lng} primary />
+          <FollowPlaceButton
+            placeId={place.id}
+            userId={user?.id ?? null}
+            initialFollowing={Boolean(followResult.data)}
+          />
+        </div>
+      </FloatingActions>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
         {place.tags.map((tag) => (
@@ -210,7 +226,7 @@ export default async function PlacePage({
       {place.description && (
         <section className="posto-section">
           <h2 className="posto-section-title">À propos</h2>
-          <p className="posto-detail-card whitespace-pre-line p-4 text-sm leading-6 text-gray-700">{place.description}</p>
+          <p className="whitespace-pre-line text-[15px] leading-6 text-gray-700">{place.description}</p>
         </section>
       )}
 

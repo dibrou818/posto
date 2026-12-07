@@ -9,19 +9,23 @@ import { CalendarKindIcon, PlaceKindIcon } from "@/components/KindIcon";
 
 type Snap = "peek" | "half" | "full";
 const SNAPS: Snap[] = ["peek", "half", "full"];
-// Heights as a share of the map area; "peek" is just the handle + count.
-const PEEK_PX = 60;
+// Heights as a share of the map area. "peek" shows the handle, the count
+// and a sideways strip of the first results, so the map's answer is visible
+// without opening anything. Keep in sync with .map-has-sheet in globals.css.
+const PEEK_PX = 152;
+const PEEK_STRIP_COUNT = 12;
 const SNAP_FRACTION: Record<Exclude<Snap, "peek">, number> = { half: 0.45, full: 0.78 };
 
 function itemKey(item: MapSheetItem) {
   return item.kind === "place" ? `place-${item.place.id}` : `event-${item.event.id}`;
 }
 
-function Row({ item, onSelect }: { item: MapSheetItem; onSelect: (item: MapSheetItem) => void }) {
+/** Photo, title and one line of detail for a result, shared by the list
+ * rows and the peek strip. */
+function describeItem(item: MapSheetItem) {
   const isPlace = item.kind === "place";
   const photo = isPlace ? item.place.cover_photo_url : (item.event.cover_photo_url ?? item.event.place.cover_photo_url);
   const title = isPlace ? item.place.name : item.event.title;
-
   let detail: string;
   if (isPlace) {
     const hasHours = item.place.opening_hours.some((hour) => hour.zone_name === null);
@@ -29,13 +33,24 @@ function Row({ item, onSelect }: { item: MapSheetItem; onSelect: (item: MapSheet
   } else {
     detail = `${formatEventDateBadge(item.event.start_datetime)} · ${item.event.place.name}`;
   }
+  return { isPlace, photo, title, detail };
+}
 
+function ItemButton({
+  item,
+  onSelect,
+  className,
+}: {
+  item: MapSheetItem;
+  onSelect: (item: MapSheetItem) => void;
+  className: string;
+}) {
+  const { isPlace, photo, title, detail } = describeItem(item);
   return (
-    <li>
       <button
         type="button"
         onClick={() => onSelect(item)}
-        className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20"
+        className={`flex items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20 ${className}`}
       >
         <span className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100 text-gray-500">
           {photo ? (
@@ -56,7 +71,6 @@ function Row({ item, onSelect }: { item: MapSheetItem; onSelect: (item: MapSheet
           <span className="block truncate text-sm text-gray-600">{detail}</span>
         </span>
       </button>
-    </li>
   );
 }
 
@@ -137,7 +151,7 @@ export function MapResultsSheet({
       style={style}
     >
       <div
-        className="flex h-[60px] shrink-0 cursor-grab touch-none flex-col items-center justify-center gap-1 lg:h-auto lg:cursor-default lg:items-start lg:px-4 lg:pt-4 lg:pb-1"
+        className="flex h-12 shrink-0 cursor-grab touch-none flex-col items-center justify-center gap-1 lg:h-auto lg:cursor-default lg:items-start lg:px-4 lg:pt-4 lg:pb-1"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -146,7 +160,20 @@ export function MapResultsSheet({
         <span className="h-1.5 w-10 rounded-full bg-gray-300 lg:hidden" />
         <span className="text-sm font-semibold text-gray-900">{title}</span>
       </div>
-      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 ${expanded ? "" : "invisible lg:visible"}`}>
+      {/* Peek on a phone: the first results side by side, one swipe away. */}
+      {!expanded && count > 0 && (
+        <ul className="flex shrink-0 snap-x snap-mandatory gap-2 overflow-x-auto px-3 pb-3 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
+          {items.slice(0, PEEK_STRIP_COUNT).map((item) => (
+            <li key={itemKey(item)} className="w-[78%] max-w-80 shrink-0 snap-start">
+              <ItemButton item={item} onSelect={onSelect} className="w-full border border-gray-200" />
+            </li>
+          ))}
+        </ul>
+      )}
+      {!expanded && count === 0 && (
+        <p className="px-4 text-sm text-gray-500 lg:hidden">Déplacez la carte, ou retirez un filtre.</p>
+      )}
+      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3 ${expanded ? "" : "hidden lg:block"}`}>
         {count === 0 ? (
           <p className="px-3 py-4 text-sm text-gray-500">
             Déplacez la carte, ou élargissez les filtres pour voir plus de résultats.
@@ -154,7 +181,9 @@ export function MapResultsSheet({
         ) : (
           <ul className="flex flex-col">
             {items.map((item) => (
-              <Row key={itemKey(item)} item={item} onSelect={onSelect} />
+              <li key={itemKey(item)}>
+                <ItemButton item={item} onSelect={onSelect} className="w-full" />
+              </li>
             ))}
           </ul>
         )}

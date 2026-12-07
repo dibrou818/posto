@@ -1,6 +1,83 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { nominatimSearch, addressPlaceName } from "@/lib/nominatim";
+import { matchesSearchText } from "@/lib/searchText";
+
+// Fuzzy (trigram) matches below this are dropped unless the words really
+// match: "bière" scores 0.56 against "Billard" on shared letters alone,
+// while a typo like "biliard" scores 0.68.
+const FUZZY_KEEP_SIMILARITY = 0.6;
+const MAX_RESULTS = 8;
+const DESCRIPTION_MATCHES = 5;
+
+type ResultRow = {
+  result_type: string;
+  id: string;
+  place_id: string;
+  title: string;
+  subtitle: string | null;
+  cover_photo_url: string | null;
+  lat: number;
+  lng: number;
+  similarity: number;
+};
+
+/** Places and upcoming events whose description mentions the query: the
+ * fuzzy search only looks at names and titles, so "bière" missed a bar
+ * that serves "bières artisanales". */
+async function searchDescriptions(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  query: string,
+): Promise<ResultRow[]> {
+  // Characters with a meaning in PostgREST filters or LIKE patterns.
+  const safe = query.replace(/[%_,()*\\]/g, " ").trim();
+  if (safe.length < 2) return [];
+  const pattern = `%${safe}%`;
+  const [places, events] = await Promise.all([
+    supabase
+      .from("places")
+      .select("id, name, address, cover_photo_url, lat, lng")
+      .ilike("description", pattern)
+      .limit(DESCRIPTION_MATCHES),
+    supabase
+      .from("events")
+      .select("id, title, cover_photo_url, place_id, places(name, lat, lng)")
+      .ilike("description", pattern)
+      .gte("start_datetime", new Date().toISOString())
+      .order("start_datetime")
+      .limit(DESCRIPTION_MATCHES),
+  ]);
+  const rows: ResultRow[] = [];
+  for (const p of places.data ?? []) {
+    rows.push({
+      result_type: "place",
+      id: p.id,
+      place_id: p.id,
+      title: p.name,
+      subtitle: p.address,
+      cover_photo_url: p.cover_photo_url,
+      lat: p.lat,
+      lng: p.lng,
+      similarity: 0,
+    });
+  }
+  for (const e of events.data ?? []) {
+    const place = Array.isArray(e.places) ? e.places[0] : e.places;
+    if (!place) continue;
+    rows.push({
+      result_type: "event",
+      id: e.id,
+      place_id: e.place_id,
+      title: e.title,
+      subtitle: place.name,
+      cover_photo_url: e.cover_photo_url,
+      lat: place.lat,
+      lng: place.lng,
+      similarity: 0,
+    });
+  }
+  return rows;
+}
 
 export type CitySearchResult = {
   label: string;
@@ -97,7 +174,7 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createClient();
 
-  const [tagsRes, resultsRes, cities, addresses] = await Promise.all([
+  const [tagsRes, resultsRes, cities, addresses, descriptionMatches] = await Promise.all([
     supabase.rpc("search_tags", { search_query: q }),
     supabase.rpc("search_all", {
       search_query: q,
@@ -105,6 +182,7 @@ export async function GET(request: NextRequest) {
     }),
     includeLocations ? searchCities(q) : Promise.resolve([]),
     includeLocations ? searchAddresses(q) : Promise.resolve([]),
+    searchDescriptions(supabase, q),
   ]);
 
   if (tagsRes.error) {
@@ -118,9 +196,25 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Une erreur est survenue, réessaie." }, { status: 500 });
   }
 
+  const tags = (tagsRes.data ?? []).filter(
+    (tag) => matchesSearchText(tag.label, q) || tag.similarity >= FUZZY_KEEP_SIMILARITY,
+  );
+  const named = (resultsRes.data ?? []).filter(
+    (r) => matchesSearchText(`${r.title} ${r.subtitle ?? ""}`, q) || r.similarity >= FUZZY_KEEP_SIMILARITY,
+  );
+  const seen = new Set(named.map((r) => `${r.result_type}-${r.id}`));
+  const results: ResultRow[] = [...named];
+  for (const row of descriptionMatches) {
+    const key = `${row.result_type}-${row.id}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      results.push(row);
+    }
+  }
+
   return NextResponse.json({
-    tags: tagsRes.data ?? [],
-    results: resultsRes.data ?? [],
+    tags,
+    results: results.slice(0, MAX_RESULTS),
     cities,
     addresses,
   });

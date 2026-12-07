@@ -1,89 +1,125 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireUser } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import { getFollowedPlaces, getPlacesByOwner, getSavedEvents } from "@/lib/queries";
 import { SignOutButton } from "@/components/SignOutButton";
 import { EventCard } from "@/components/EventCard";
-import { ChevronRightIcon } from "@/components/ui/icons";
+import { CardRail } from "@/components/ui/CardRail";
+import { ListGroup, ListIcons, ListRow } from "@/components/ui/ListGroup";
 import { getEventStatus } from "@/lib/dashboardEventStatus";
+import { displayName } from "@/lib/displayName";
+import { buttonClass } from "@/lib/ui";
 
-export const metadata: Metadata = { title: "Mon compte · Posto", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Profil · Posto", robots: { index: false, follow: false } };
 
-function AccountLink({ href, title, detail }: { href: string; title: string; detail: string }) {
-  return <Link href={href} className="flex min-h-16 items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-gray-50">
-    <span className="min-w-0"><span className="block font-medium text-gray-900">{title}</span><span className="mt-0.5 block text-sm leading-relaxed text-gray-600">{detail}</span></span>
-    <ChevronRightIcon />
-  </Link>;
-}
+const pageClass =
+  "mx-auto w-full max-w-2xl px-4 pt-5 pb-24 sm:px-6 md:pt-8 md:pb-16";
+const titleClass = "posto-heading text-[32px] leading-[1.1] tracking-[-0.02em] text-gray-900 sm:text-4xl";
 
-function Stat({ value, label, href }: { value: number; label: string; href: string }) {
-  return <Link href={href} className="flex flex-1 flex-col items-center rounded-2xl border border-gray-200 px-3 py-3 text-center transition-colors hover:bg-gray-50">
-    <span className="posto-heading text-2xl text-gray-900 tabular-nums">{value}</span>
-    <span className="text-sm text-gray-600">{label}</span>
-  </Link>;
-}
-
-/** A readable first name out of what we have: a name stored on the account
- * if there is one, otherwise the part of the email before the "@". */
-function displayName(user: { email?: string; user_metadata?: Record<string, unknown> }) {
-  const meta = user.user_metadata ?? {};
-  const named = [meta.full_name, meta.name, meta.first_name].find((value) => typeof value === "string" && value.trim());
-  const raw = (typeof named === "string" ? named : (user.email ?? "").split("@")[0]).trim();
-  const first = raw.split(/[\s._-]+/)[0] ?? raw;
-  return first ? first.charAt(0).toUpperCase() + first.slice(1) : "Vous";
-}
-
+/** Profil, the fifth tab. Signed out it is a real page, not a bare login
+ * form: why an account helps, one button to create it, and the same links
+ * a member has. Signed in: who you are, what's coming up, then settings
+ * grouped the way the platform apps group them. */
 export default async function AccountPage() {
-  const { supabase, user } = await requireUser();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return (
+      <div className={pageClass}>
+        <h1 className={titleClass}>Profil</h1>
+        <section className="mt-6 rounded-3xl bg-gray-100 px-5 py-6 text-center">
+          <span aria-hidden="true" className="mx-auto grid size-16 place-items-center rounded-full bg-white text-gray-500">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+            </svg>
+          </span>
+          <h2 className="mt-4 text-xl font-semibold tracking-tight text-gray-900">Gardez vos sorties partout</h2>
+          <p className="mx-auto mt-1.5 max-w-sm text-[15px] leading-relaxed text-gray-600">
+            Avec un compte, vos événements enregistrés et vos lieux suivis vous suivent sur tous vos appareils.
+          </p>
+          <Link href="/signup" className={buttonClass("default", "mt-5 w-full sm:w-auto sm:min-w-64")}>
+            Créer un compte
+          </Link>
+          <p className="mt-3 text-sm text-gray-600">
+            Déjà inscrit ?{" "}
+            <Link href="/login" className="font-semibold text-gray-900 underline underline-offset-4">
+              Se connecter
+            </Link>
+          </p>
+        </section>
+
+        <ListGroup title="Mon activité">
+          <ListRow href="/favorites" icon={ListIcons.bookmark} label="Favoris" detail="Gardés sur cet appareil" />
+          <ListRow href="/discover" icon={ListIcons.compass} label="Découvrir" detail="Toutes les sorties par envie" />
+        </ListGroup>
+        <ListGroup title="Professionnels">
+          <ListRow href="/dashboard/places/new" icon={ListIcons.store} label="Ajouter mon lieu" detail="Présenter mon lieu et publier ses événements" />
+        </ListGroup>
+      </div>
+    );
+  }
+
   const [places, savedEvents, followedPlaces] = await Promise.all([
     getPlacesByOwner(supabase, user.id),
     getSavedEvents(supabase, user.id),
     getFollowedPlaces(supabase, user.id),
   ]);
   const name = displayName(user);
-  // The next few saved events that haven't happened yet — the reason to open
-  // this page: what's coming up that you've said you want to go to.
   const now = new Date();
-  const upcomingAll = savedEvents.filter((event) => getEventStatus(event, now).key !== "past");
-  const upcomingSaved = upcomingAll.slice(0, 4);
+  const upcoming = savedEvents.filter((event) => getEventStatus(event, now).key !== "past");
 
-  return <div className="posto-page !max-w-3xl">
-    <header className="flex items-center gap-4">
-      <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gray-900 posto-heading text-2xl text-white">{name.charAt(0)}</span>
-      <div className="min-w-0">
-        <h1 className="posto-title">{name}</h1>
-        <p className="mt-0.5 truncate text-sm text-gray-600">{user.email}</p>
-      </div>
-    </header>
-
-    <div className="mt-6 flex gap-3">
-      <Stat value={upcomingAll.length} label={upcomingAll.length > 1 ? "sorties à venir" : "sortie à venir"} href="/favorites" />
-      <Stat value={followedPlaces.length} label={followedPlaces.length > 1 ? "lieux suivis" : "lieu suivi"} href="/favorites" />
-    </div>
-
-    {upcomingSaved.length > 0 && (
-      <section aria-labelledby="upcoming-saved" className="mt-8">
-        <h2 id="upcoming-saved" className="mb-3 text-lg font-semibold tracking-tight text-gray-900">Bientôt</h2>
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {upcomingSaved.map((event) => (
-            <div key={event.id} className="w-[44%] max-w-56 shrink-0 snap-start sm:w-56">
-              <EventCard event={event} morph={false} variant="tile" />
-            </div>
-          ))}
+  return (
+    <div className={pageClass}>
+      <h1 className="sr-only">Profil</h1>
+      <header className="flex items-center gap-4">
+        <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center rounded-full bg-gray-900 posto-heading text-2xl text-white">
+          {name.charAt(0)}
+        </span>
+        <div className="min-w-0">
+          <p className="posto-heading truncate text-2xl tracking-tight text-gray-900">{name}</p>
+          <p className="truncate text-sm text-gray-500">{user.email}</p>
         </div>
-      </section>
-    )}
+      </header>
 
-    <section aria-label="Mon espace personnel" className="mt-8 divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white">
-      <AccountLink href="/favorites" title="Mes favoris" detail="Retrouver mes événements enregistrés et mes lieux suivis" />
-      <AccountLink href="/account/settings" title="Paramètres du compte" detail="Adresse email, mot de passe et sécurité" />
-    </section>
-    <section aria-labelledby="pro-space" className="mt-8">
-      <h2 id="pro-space" className="mb-3 text-sm font-medium text-gray-500">Pour les professionnels</h2>
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
-        <AccountLink href={places.length ? "/dashboard" : "/dashboard/places/new"} title={places.length ? "Espace professionnel" : "Ajouter mon lieu"} detail={places.length ? `Gérer ${places.length === 1 ? places[0].name : `mes ${places.length} lieux`}` : "Présenter mon lieu et publier ses événements"} />
+      {upcoming.length > 0 && (
+        <div className="mt-8">
+          <CardRail id="upcoming-saved" title="Bientôt" subtitle="Vos sorties enregistrées" href="/favorites">
+            {upcoming.slice(0, 6).map((event) => (
+              <EventCard key={event.id} event={event} morph={false} variant="tile" />
+            ))}
+          </CardRail>
+        </div>
+      )}
+
+      <ListGroup title="Mon activité">
+        <ListRow href="/favorites" icon={ListIcons.calendar} label="Sorties enregistrées" value={upcoming.length} />
+        <ListRow href="/favorites" icon={ListIcons.heart} label="Lieux suivis" value={followedPlaces.length} />
+      </ListGroup>
+
+      <ListGroup title="Compte">
+        <ListRow href="/account/settings" icon={ListIcons.gear} label="Paramètres" detail="Email, mot de passe et sécurité" />
+      </ListGroup>
+
+      <ListGroup title="Professionnels">
+        <ListRow
+          href={places.length ? "/dashboard" : "/dashboard/places/new"}
+          icon={ListIcons.store}
+          label={places.length ? "Espace professionnel" : "Ajouter mon lieu"}
+          detail={
+            places.length
+              ? `Gérer ${places.length === 1 ? places[0].name : `mes ${places.length} lieux`}`
+              : "Présenter mon lieu et publier ses événements"
+          }
+        />
+      </ListGroup>
+
+      <div className="mt-8 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+        <SignOutButton className="flex min-h-14 w-full items-center justify-center px-4 text-[15px] font-medium text-red-600 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:bg-gray-50" />
       </div>
-    </section>
-    <div className="mt-8"><SignOutButton /></div>
-  </div>;
+    </div>
+  );
 }

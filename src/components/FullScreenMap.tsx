@@ -14,8 +14,11 @@ import type { ResultKindFilter } from "@/lib/resultFilter";
 import { useEventFilters } from "@/lib/useEventFilters";
 import { isOpenNow } from "@/lib/opening-hours";
 import { eventMatchesTag } from "@/lib/eventTags";
+import { readUserLocation } from "@/lib/userLocationStore";
 
 const CITY_ZOOM = 12;
+// Close enough to see what is within walking distance.
+const USER_ZOOM = 14;
 
 // Close to the Liberty style's own background tone (a warm off-white, not
 // stark white) so the moment the real map's canvas fades in over this isn't
@@ -76,7 +79,21 @@ export function FullScreenMap({
   useLockBodyScroll();
   const { selectedTag, setSelectedTag, places: filteredPlaces } = usePlacesExplorer(places);
   const [focusTarget, setFocusTarget] = useState<MapFocusTarget | null>(useInitialCityFocus());
-  const [kindFilter, setKindFilter] = useState<ResultKindFilter>("all");
+  // Same default as the home page: events first, places when none is planned.
+  const [kindFilter, setKindFilter] = useState<ResultKindFilter>(events.length > 0 ? "event" : "place");
+  // Opens on the visitor rather than on central Lille, when a real position
+  // is known this session (the home page asks on arrival). A city passed in
+  // the URL still wins.
+  useEffect(() => {
+    if (focusTarget) return;
+    const stored = readUserLocation();
+    if (!stored || stored.approximate) return;
+    queueMicrotask(() =>
+      setFocusTarget({ id: "me:initial", lat: stored.lat, lng: stored.lng, zoom: USER_ZOOM }),
+    );
+    // Once, on arrival only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Same filters, same hook, as the home page (see useEventFilters).
   const filters = useEventFilters();
   const [viewport, setViewport] = useState<MapViewportBounds | null>(null);

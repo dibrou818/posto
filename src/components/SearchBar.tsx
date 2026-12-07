@@ -60,6 +60,15 @@ interface Props {
    * (denied geolocation, no city picked yet): the ranking just falls back
    * to text similarity alone, same as before this existed. */
   userLocation?: { lat: number; lng: number } | null;
+  /** When given, Enter searches the typed text itself (the page filters its
+   * own lists with it) instead of jumping to the first suggestion, and the
+   * dropdown offers that as its first row. Called with "" once cleared. */
+  onSubmitQuery?: (query: string) => void;
+  /** "filled": the platform search field (gray, no border, full width) used
+   * under a large page title. "outline" (default): the bordered bar. */
+  appearance?: "outline" | "filled";
+  /** Text the field starts with (a search already applied from the URL). */
+  initialQuery?: string;
 }
 
 // Small, minimal icons so a result's kind is obvious at a glance without
@@ -135,6 +144,7 @@ function RowIcon({ kind }: { kind: Row["kind"] }) {
 }
 
 export function SearchBar({
+  onSubmitQuery,
   onSelectTag,
   onSelectResult,
   onSelectCity,
@@ -144,8 +154,10 @@ export function SearchBar({
   inputRoundingClassName = "rounded-lg",
   includeLocationResults = true,
   userLocation,
+  appearance = "outline",
+  initialQuery = "",
 }: Props) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [open, setOpen] = useState(false);
   const [tags, setTags] = useState<TagResult[]>([]);
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -286,11 +298,27 @@ export function SearchBar({
     else onSelectResult(row.result);
   }
 
+  function submitQuery() {
+    const text = query.trim();
+    if (!onSubmitQuery || text.length < 2) return;
+    setOpen(false);
+    onSubmitQuery(text);
+  }
+
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    // Enter jumps straight to the top suggestion — the same one a mouse
-    // click would pick first — instead of doing nothing until the user
-    // reaches for the dropdown.
-    if (e.key === "Enter" && open && rows.length > 0) {
+    if (e.key === "Escape") {
+      setOpen(false);
+      return;
+    }
+    if (e.key !== "Enter") return;
+    // With a page that can filter by text, Enter searches what was typed:
+    // jumping to the first suggestion turned "bière" into "Billard".
+    if (onSubmitQuery) {
+      e.preventDefault();
+      submitQuery();
+      return;
+    }
+    if (open && rows.length > 0) {
       e.preventDefault();
       selectRow(rows[0]);
     }
@@ -304,7 +332,7 @@ export function SearchBar({
     // sits in a flex-1 slot right next to the filter button, the assigned
     // width already equals max-w-xl with no slack left to auto-center
     // into, so this is a no-op there.
-    <div ref={containerRef} className="relative mx-auto w-full max-w-xl">
+    <div ref={containerRef} className={`relative w-full ${appearance === "filled" ? "" : "mx-auto max-w-xl"}`}>
       {/* Purely decorative (aria-hidden) — the input's placeholder already
           says what to do, this just makes "this is a search field" legible
           at a glance the way every other search bar looks. pointer-events-
@@ -314,13 +342,21 @@ export function SearchBar({
         <SearchIcon />
       </span>
       <input
-        type="text"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          if (e.target.value === "") onSubmitQuery?.("");
+        }}
+        enterKeyHint="search"
+        type="search"
         onFocus={() => query.trim().length >= 2 && setOpen(true)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className={`w-full border border-gray-300 bg-white py-2.5 pr-4 pl-10 text-sm text-gray-900 transition-colors focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10 ${inputRoundingClassName}`}
+        className={
+          appearance === "filled"
+            ? "min-h-11 w-full rounded-xl border border-transparent bg-gray-100 py-2.5 pr-4 pl-10 text-base text-gray-900 placeholder:text-gray-500 transition-colors focus:border-gray-300 focus:bg-white focus:outline-none focus:ring-4 focus:ring-gray-900/5"
+            : `w-full border border-gray-300 bg-white py-2.5 pr-4 pl-10 text-sm text-gray-900 transition-colors focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10 ${inputRoundingClassName}`
+        }
       />
       {open && (loading || rows.length > 0 || query.trim().length >= 2) && (
         // min(24rem, ...) — 24rem (max-h-96) is the usual cap; the
@@ -350,6 +386,21 @@ export function SearchBar({
             ))}
           </div>
 
+          {onSubmitQuery && query.trim().length >= 2 && (
+            <button
+              type="button"
+              onClick={submitQuery}
+              className="flex w-full items-center gap-3 border-b border-gray-100 px-4 py-3 text-left text-sm transition-colors hover:bg-gray-50"
+            >
+              <span className="shrink-0 text-gray-500">
+                <SearchIcon />
+              </span>
+              <span className="min-w-0 flex-1 truncate font-medium text-gray-900">
+                Rechercher « {query.trim()} »
+              </span>
+            </button>
+          )}
+
           {loading && <div className="px-4 py-3 text-sm text-gray-500">Recherche…</div>}
 
           {!loading && rows.length > 0 && (
@@ -374,7 +425,7 @@ export function SearchBar({
             </div>
           )}
 
-          {!loading && rows.length === 0 && (
+          {!loading && rows.length === 0 && !onSubmitQuery && (
             <div className="px-4 py-3 text-sm text-gray-500">Aucun résultat</div>
           )}
         </div>

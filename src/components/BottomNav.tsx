@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { User } from "@supabase/supabase-js";
 
 function HomeIcon({ active }: { active: boolean }) {
   return (
@@ -59,20 +58,33 @@ function UserIcon({ active }: { active: boolean }) {
   );
 }
 
+function CompassIcon({ active }: { active: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" fill={active ? "currentColor" : "none"} />
+    </svg>
+  );
+}
+
 function BookmarkIcon({ active }: { active: boolean }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.8}><path d="M6 4h12v17l-6-4-6 4V4Z" strokeLinejoin="round" /></svg>;
 }
 
-export function BottomNav({ user }: { user: User | null }) {
+export function BottomNav() {
   const pathname = usePathname();
   // Same reasoning as Header's own early return — see there.
   if (pathname === "/landing" || pathname.startsWith("/dashboard")) return null;
 
+  // Five tabs, one job each: what's on (Accueil), browse by kind
+  // (Découvrir), where (Carte), kept (Favoris), you (Profil — a guest
+  // profile with a sign-up prompt when logged out, not a bare login form).
   const items = [
-    { href: "/", label: "Découvrir", icon: HomeIcon },
+    { href: "/", label: "Accueil", icon: HomeIcon },
+    { href: "/discover", label: "Découvrir", icon: CompassIcon },
     { href: "/map", label: "Carte", icon: MapIcon },
     { href: "/favorites", label: "Favoris", icon: BookmarkIcon },
-    { href: user ? "/account" : "/login", label: "Compte", icon: UserIcon },
+    { href: "/account", label: "Profil", icon: UserIcon },
   ];
 
   return (

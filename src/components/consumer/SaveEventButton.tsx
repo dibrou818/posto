@@ -14,7 +14,9 @@ export function SaveEventButton({
   return (
     <FavoriteActionButton
       userId={userId}
+      guestItem={{ kind: "event", id: eventId }}
       active={initialSaved}
+      tone="secondary"
       labels={{ off: "Enregistrer", on: "Enregistré" }}
       ariaLabels={{ off: "Enregistrer cet événement", on: "Retirer des événements enregistrés" }}
       prompt={{

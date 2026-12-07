@@ -60,8 +60,22 @@ export function isOpenNow(hours: OpeningHour[], zoneName: string | null = null, 
 }
 
 export type OpenStatus =
-  | { open: true; closesInMinutes: number | null }
-  | { open: false; opensInMinutes: number | null };
+  | { open: true; closesInMinutes: number | null; closesAt?: string | null }
+  | {
+      open: false;
+      opensInMinutes: number | null;
+      /** Clock time it opens ("17 h", "9 h 30"), when that's today or tomorrow. */
+      opensAt?: string | null;
+      opensTomorrow?: boolean;
+    };
+
+/** "17 h", "9 h 30": how a French visitor reads an opening time. */
+export function formatClock(minutesOfDay: number): string {
+  const m = ((minutesOfDay % (24 * 60)) + 24 * 60) % (24 * 60);
+  const h = Math.floor(m / 60);
+  const min = m % 60;
+  return min === 0 ? `${h} h` : `${h} h ${String(min).padStart(2, "0")}`;
+}
 
 /** Same "is it open" logic as `isOpenNow`, but also says *how soon* that
  * changes — the raw boolean alone can't tell "just opened, plenty of time
@@ -89,7 +103,7 @@ export function getOpenStatus(
     const closeM = toMinutes(today.close_time);
     if (withinRange(nowMinutes, openM, closeM)) {
       const closesInMinutes = closeM < openM ? closeM + 24 * 60 - nowMinutes : closeM - nowMinutes;
-      return { open: true, closesInMinutes };
+      return { open: true, closesInMinutes, closesAt: formatClock(closeM) };
     }
   }
 
@@ -99,7 +113,7 @@ export function getOpenStatus(
     const openM = toMinutes(yesterday.open_time);
     const closeM = toMinutes(yesterday.close_time);
     if (closeM < openM && nowMinutes < closeM) {
-      return { open: true, closesInMinutes: closeM - nowMinutes };
+      return { open: true, closesInMinutes: closeM - nowMinutes, closesAt: formatClock(closeM) };
     }
   }
 
@@ -107,7 +121,7 @@ export function getOpenStatus(
   if (today) {
     const openM = toMinutes(today.open_time);
     if (nowMinutes < openM) {
-      return { open: false, opensInMinutes: openM - nowMinutes };
+      return { open: false, opensInMinutes: openM - nowMinutes, opensAt: formatClock(openM), opensTomorrow: false };
     }
   }
 
@@ -115,7 +129,12 @@ export function getOpenStatus(
   const tomorrow = scopedHours.find((h) => h.day_of_week === (todayDow + 1) % 7);
   if (tomorrow) {
     const opensInMinutes = 24 * 60 - nowMinutes + toMinutes(tomorrow.open_time);
-    return { open: false, opensInMinutes };
+    return {
+      open: false,
+      opensInMinutes,
+      opensAt: formatClock(toMinutes(tomorrow.open_time)),
+      opensTomorrow: true,
+    };
   }
 
   return { open: false, opensInMinutes: null };
@@ -134,20 +153,32 @@ function formatMinutesFromNow(minutes: number): string {
   return `${hours} h`;
 }
 
-/** Turns an OpenStatus into the label a badge actually shows — "Ferme dans
- * 20 min" / "Ouvre dans 1 h" close to a transition, otherwise the same
- * plain "Ouvert"/"Fermé" every call site already displayed. */
+function isChangingSoon(status: OpenStatus): boolean {
+  if (status.open) return status.closesInMinutes !== null && status.closesInMinutes <= CLOSING_SOON_THRESHOLD_MINUTES;
+  return status.opensInMinutes !== null && status.opensInMinutes <= OPENING_SOON_THRESHOLD_MINUTES;
+}
+
+/** Turns an OpenStatus into the label a badge shows. Always says what
+ * happens next, never a bare "Fermé" when the next opening is known:
+ * "Ferme dans 20 min", "Ouvert jusqu'à 2 h", "Ouvre dans 1 h",
+ * "Ouvre à 17 h", "Ouvre demain à 10 h". */
 export function formatOpenStatus(status: OpenStatus): string {
   if (status.open) {
-    if (status.closesInMinutes !== null && status.closesInMinutes <= CLOSING_SOON_THRESHOLD_MINUTES) {
-      return `Ferme dans ${formatMinutesFromNow(status.closesInMinutes)}`;
-    }
-    return "Ouvert";
+    if (isChangingSoon(status)) return `Ferme dans ${formatMinutesFromNow(status.closesInMinutes!)}`;
+    return status.closesAt ? `Ouvert jusqu'à ${status.closesAt}` : "Ouvert";
   }
-  if (status.opensInMinutes !== null && status.opensInMinutes <= OPENING_SOON_THRESHOLD_MINUTES) {
-    return `Ouvre dans ${formatMinutesFromNow(status.opensInMinutes)}`;
-  }
+  if (isChangingSoon(status)) return `Ouvre dans ${formatMinutesFromNow(status.opensInMinutes!)}`;
+  if (status.opensAt) return status.opensTomorrow ? `Ouvre demain à ${status.opensAt}` : `Ouvre à ${status.opensAt}`;
   return "Fermé";
+}
+
+/** Sort rank for lists: open places first, then the ones opening soonest,
+ * then the rest. Stable sorts keep the distance order inside a rank. */
+export function openStatusRank(status: OpenStatus, hasHours = true): number {
+  if (!hasHours) return 3;
+  if (status.open) return 0;
+  if (status.opensInMinutes !== null && !status.opensTomorrow) return 1;
+  return 2;
 }
 
 export type OpenStatusTone = "open" | "soon" | "closed" | "unknown";
@@ -157,8 +188,7 @@ export type OpenStatusTone = "open" | "soon" | "closed" | "unknown";
  * place has no hours at all. */
 export function openStatusTone(status: OpenStatus, hasHours = true): OpenStatusTone {
   if (!hasHours) return "unknown";
-  const label = formatOpenStatus(status);
-  if (label !== "Ouvert" && label !== "Fermé") return "soon";
+  if (isChangingSoon(status)) return "soon";
   return status.open ? "open" : "closed";
 }
 

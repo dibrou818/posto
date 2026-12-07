@@ -76,7 +76,7 @@ export function PhotoCarousel({
   }
 
   if (photos.length === 1) {
-    return <Image src={photos[0]} alt={alt} fill sizes={sizes} className="object-cover" priority={imagePriority} />;
+    return <Image src={photos[0]} alt={alt} fill sizes={sizes} className="object-cover" preload={imagePriority} />;
   }
 
   return (
@@ -99,7 +99,7 @@ export function PhotoCarousel({
               fill
               sizes={sizes}
               className="object-cover"
-              priority={imagePriority && i === 0}
+              preload={imagePriority && i === 0}
             />
           </div>
         ))}

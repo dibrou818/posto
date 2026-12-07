@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PlaceWithRelations, EventWithPlace, Tag } from "@/lib/queries";
 import { SearchBar } from "@/components/SearchBar";
@@ -16,15 +17,53 @@ import { haversineKm } from "@/lib/distance";
 import { usePlacesExplorer, type UserLocation } from "@/lib/usePlacesExplorer";
 import type { ResultKindFilter } from "@/lib/resultFilter";
 import { eventMatchesTag } from "@/lib/eventTags";
-import { isOpenNow } from "@/lib/opening-hours";
+import { getOpenStatus, isOpenNow, openStatusRank } from "@/lib/opening-hours";
 import { loadMorePlaces, loadMoreEvents } from "@/app/actions/explore";
 import { EXPLORE_PAGE_SIZE } from "@/lib/explore";
 import { useLoadMoreOnScroll } from "@/lib/useLoadMoreOnScroll";
+import { groupByMoment } from "@/lib/eventMoment";
+import { CardRail } from "@/components/ui/CardRail";
+import { matchesSearchText } from "@/lib/searchText";
+import { discoverHref, momentHref, type DiscoverFilters } from "@/lib/discover";
+import { MoodLinks } from "@/components/discover/MoodLinks";
+import { ProfileAvatarLink } from "@/components/ui/ProfileAvatarLink";
+import { MapFab } from "@/components/ui/MapFab";
+import { ChevronLeftIcon } from "@/components/ui/icons";
+import { EVENING_START_HOUR, NIGHT_END_HOUR } from "@/lib/eventDateFilter";
 
 // A place or an event, tagged with its own kind — the shape the merged
 // "Tout" feed below is built from. Kept as a real discriminated union (not
 // just rendering two arrays back to back) so the feed can be genuinely
 // interleaved/sorted as one list instead of "all events then all places".
+// Cards whose photos are on screen at first paint, loaded right away.
+const EAGER_CARDS = 3;
+
+// How many cards a home row shows before "Tout voir".
+const RAIL_SIZE = 10;
+// Home rows, in order: at most this many moment sections (En ce moment,
+// Ce soir, Demain…) before the places row.
+const MAX_MOMENT_RAILS = 4;
+
+// The home title follows the clock: "Ce soir" from 17:00 to 05:00, else
+// "Aujourd'hui". Read on the client only (server time is not the
+// visitor's), so the server renders the daytime title.
+function useHomeTitle() {
+  const [evening, setEvening] = useState(false);
+  useEffect(() => {
+    const hour = new Date().getHours();
+    // Deferred a tick (react-hooks/set-state-in-effect), as elsewhere here.
+    queueMicrotask(() => setEvening(hour >= EVENING_START_HOUR || hour < NIGHT_END_HOUR));
+  }, []);
+  return evening ? "Ce soir" : "Aujourd’hui";
+}
+
+/** Appends a fetched page, skipping rows already there: two page loads can
+ * start from the same offset when filters pull the remaining pages in. */
+function appendUnique<T extends { id: string }>(list: T[], page: T[]): T[] {
+  const seen = new Set(list.map((item) => item.id));
+  return [...list, ...page.filter((item) => !seen.has(item.id))];
+}
+
 type FeedItem = { kind: "place"; place: PlaceWithRelations } | { kind: "event"; event: EventWithPlace };
 
 export function HomeExplorer({
@@ -32,6 +71,10 @@ export function HomeExplorer({
   initialEvents,
   allTags,
   forYou,
+  variant = "home",
+  initial,
+  title,
+  viewerInitial = null,
 }: {
   initialPlaces: PlaceWithRelations[];
   initialEvents: EventWithPlace[];
@@ -39,21 +82,55 @@ export function HomeExplorer({
   /** Upcoming events of the places this visitor follows — only for a
    * signed-in visitor who follows at least one place. */
   forYou?: EventWithPlace[];
+  /** "home": the Accueil feed, rows of cards with "Tout voir". "results":
+   * a Découvrir list with its filter bar, seeded from `initial`. */
+  variant?: "home" | "results";
+  initial?: DiscoverFilters;
+  /** Large title of a results screen. */
+  title?: string;
+  /** First letter of the signed-in visitor's name, for the avatar. */
+  viewerInitial?: string | null;
 }) {
   const router = useRouter();
+  const homeTitle = useHomeTitle();
+  const isHome = variant === "home";
+  const initialTag = initial?.tagSlug ? (allTags.find((t) => t.slug === initial.tagSlug) ?? null) : null;
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  // Distances are only shown from a real GPS position: from an IP guess or
+  // a city's center, "à 1,2 km" would be made up.
+  const [preciseLocation, setPreciseLocation] = useState(false);
+  const distanceTo = useCallback(
+    (lat: number, lng: number) =>
+      userLocation && preciseLocation ? haversineKm(userLocation.lat, userLocation.lng, lat, lng) : undefined,
+    [userLocation, preciseLocation],
+  );
   const [locationFilter, setLocationFilter] = useState<LocationFilterValue | null>(null);
   // Événements first by default (not "all") — it's what Posto actually
   // differentiates on, so it's also what a first-time visitor should land
   // looking at, not a mixed feed they have to filter down themselves. With
   // no upcoming event at all, that tab would open on an empty screen, so the
   // places (always there, with their live status) take its place.
-  const [kindFilter, setKindFilter] = useState<ResultKindFilter>(initialEvents.length > 0 ? "event" : "place");
+  const [kindFilter, setKindFilter] = useState<ResultKindFilter>(
+    initial?.kind ?? (initialEvents.length > 0 ? "event" : "place"),
+  );
   // Date, budget, duration, access and "open now" — shared with the map (see
   // useEventFilters). All of them are hard filters applied after the fallback
   // tiers below: a closed place or an out-of-budget event is never shown just
   // because nothing matched.
-  const filters = useEventFilters();
+  const filters = useEventFilters(
+    initial
+      ? { date: initial.date ?? undefined, budget: initial.budget, access: initial.access, openNow: initial.openNow }
+      : undefined,
+  );
+  // Text typed in the search bar and submitted with Enter: filters both
+  // lists by words in names, descriptions and tags. `searchKey` remounts
+  // the search bar to empty it when the search is cleared from here.
+  const [textQuery, setTextQuery] = useState(initial?.query ?? "");
+  const [searchKey, setSearchKey] = useState(0);
+  const clearTextQuery = () => {
+    setTextQuery("");
+    setSearchKey((k) => k + 1);
+  };
   const { openNowOnly } = filters;
 
   // The page only ever sends the first page of each list (see app/page.tsx)
@@ -82,7 +159,7 @@ export function HomeExplorer({
     setLoadingMorePlaces(true);
     try {
       const nextPage = await loadMorePlaces(places.length);
-      setPlaces((prev) => [...prev, ...nextPage]);
+      setPlaces((prev) => appendUnique(prev, nextPage));
       setHasMorePlaces(nextPage.length >= EXPLORE_PAGE_SIZE);
     } catch {
       setPaginationError(true);
@@ -96,7 +173,7 @@ export function HomeExplorer({
     setLoadingMoreEvents(true);
     try {
       const nextPage = await loadMoreEvents(events.length);
-      setEvents((prev) => [...prev, ...nextPage]);
+      setEvents((prev) => appendUnique(prev, nextPage));
       setHasMoreEvents(nextPage.length >= EXPLORE_PAGE_SIZE);
     } catch {
       setPaginationError(true);
@@ -112,6 +189,7 @@ export function HomeExplorer({
   const { selectedTag, setSelectedTag, places: sortedPlaces } = usePlacesExplorer(
     places,
     referencePoint,
+    initialTag ? { id: initialTag.id, slug: initialTag.slug, label: initialTag.label } : null,
   );
 
   // Filters and tags are applied here in the browser, to whatever pages have
@@ -119,7 +197,7 @@ export function HomeExplorer({
   // a lie. So while one is active, the remaining pages are pulled in one
   // after the other (the catalogue is small; each call is one bounded page)
   // until the counts are real.
-  const filtersActive = filters.activeCount > 0 || Boolean(selectedTag);
+  const filtersActive = filters.activeCount > 0 || Boolean(selectedTag) || textQuery !== "";
   useEffect(() => {
     if (!filtersActive || paginationError) return;
     // Deferred a tick (react-hooks/set-state-in-effect), like the other
@@ -276,15 +354,45 @@ export function HomeExplorer({
     return { list: [], heading: "Événements à venir", note: null };
   }, [visibleEvents, tagFilteredEvents, events, selectedTag, locationFilter, sortByDistance]);
 
+  // Open places first, then the ones opening later today (openStatusRank);
+  // the sort is stable, so distance order holds inside each rank.
   const finalPlacesList = useMemo(() => {
-    if (!openNowOnly) return placesDisplay.list;
-    return placesDisplay.list.filter((p) => isOpenNow(p.opening_hours));
-  }, [placesDisplay.list, openNowOnly]);
+    const list = placesDisplay.list.filter(
+      (p) =>
+        (!openNowOnly || isOpenNow(p.opening_hours)) &&
+        (!textQuery ||
+          matchesSearchText(
+            [p.name, p.description, p.address, ...p.tags.map((t) => t.label)].filter(Boolean).join(" "),
+            textQuery,
+          )),
+    );
+    const keyed = list.map((place) => {
+      const status = getOpenStatus(place.opening_hours);
+      const rank = openStatusRank(status, place.opening_hours.some((h) => h.zone_name === null));
+      const opensIn = !status.open && status.opensInMinutes !== null ? status.opensInMinutes : 0;
+      return { place, rank, opensIn };
+    });
+    // Without a real position there is no distance order to keep, so the
+    // place opening soonest comes first.
+    keyed.sort((a, b) => a.rank - b.rank || (preciseLocation ? 0 : a.opensIn - b.opensIn));
+    return keyed.map((k) => k.place);
+  }, [placesDisplay.list, openNowOnly, textQuery, preciseLocation]);
 
+  const { matchesEvent } = filters;
   const finalEventsList = useMemo(
-    () => eventsDisplay.list.filter(filters.matchesEvent),
-    [eventsDisplay.list, filters.matchesEvent],
+    () =>
+      eventsDisplay.list.filter(
+        (e) =>
+          matchesEvent(e) &&
+          (!textQuery ||
+            matchesSearchText(
+              [e.title, e.description, e.place.name, ...e.place.tags.map((t) => t.label)].filter(Boolean).join(" "),
+              textQuery,
+            )),
+      ),
+    [eventsDisplay.list, matchesEvent, textQuery],
   );
+  const eventGroups = useMemo(() => groupByMoment(finalEventsList), [finalEventsList]);
 
   // Shared by both places the events section can go empty after filtering
   // (its own exclusive section, and the merged "Tout" feed) — one message
@@ -294,12 +402,15 @@ export function HomeExplorer({
   // wording below); two or more active at once fall back to one generic
   // phrase rather than trying to grammatically stitch mismatched clauses
   // ("d'ouvert" vs "dans ce budget") into a single sentence.
-  const emptyEventsReason = filters.activeCount === 0 ? null : "rien ne correspond à ces filtres";
+  const emptyEventsReason =
+    filters.activeCount === 0 && !textQuery ? null : "rien ne correspond à ces filtres";
 
   // The way out of an empty list: a gentler next step when the date is the
   // likely culprit ("Aujourd'hui" → "Demain"), and always a full reset.
   const resetAllFilters = () => {
     filters.resetMore();
+    filters.setOpenNowOnly(false);
+    clearTextQuery();
     filters.setDateFilter(ALL_EVENT_DATES);
     setSelectedTag(null);
   };
@@ -364,14 +475,47 @@ export function HomeExplorer({
     !paginationError && showMerged && ((hasMorePlaces && !loadingMorePlaces) || (hasMoreEvents && !loadingMoreEvents)),
   );
 
+  // Home rows: the moment sections, then the places open right now (or,
+  // late at night, the closest ones).
+  const openPlaces = useMemo(() => finalPlacesList.filter((p) => isOpenNow(p.opening_hours)), [finalPlacesList]);
+  const placesRail = openPlaces.length > 0 ? openPlaces : finalPlacesList;
+
   return (
     <div className="flex flex-1 flex-col">
-      {/* Full-bleed to the screen edges — deliberately outside the p-4 the
-          rest of the page content below uses, so this banner reads as one
-          big block rather than a card floating in the page's own margins. */}
-      <LocationWeather onLocated={setUserLocation} onCityResolved={handleCityResolved}>
+      <LocationWeather
+        onLocated={(loc, approximate) => {
+          setUserLocation(loc);
+          setPreciseLocation(!approximate);
+        }}
+        onCityResolved={handleCityResolved}
+        title={isHome ? homeTitle : (title ?? "Découvrir")}
+        leading={
+          isHome ? undefined : (
+            <Link
+              href="/discover"
+              className="-ml-2 flex min-h-11 items-center gap-1 rounded-full px-2 text-[15px] font-medium text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20"
+            >
+              <ChevronLeftIcon className="h-5 w-5" />
+              Découvrir
+            </Link>
+          )
+        }
+        trailing={<ProfileAvatarLink initial={viewerInitial} />}
+      >
         <SearchBar
-          onSelectTag={setSelectedTag}
+          key={searchKey}
+          appearance="filled"
+          initialQuery={isHome ? "" : textQuery}
+          // On the home feed a search opens its Découvrir results; on a
+          // results screen it narrows the list in place.
+          onSubmitQuery={(q) => {
+            if (!isHome) setTextQuery(q);
+            else if (q) router.push(discoverHref({ q }));
+          }}
+          onSelectTag={(tag) => {
+            if (isHome) router.push(discoverHref({ type: tag.slug }));
+            else setSelectedTag(tag);
+          }}
           onSelectResult={(r) =>
             router.push(r.result_type === "event" ? `/events/${r.id}` : `/places/${r.place_id}`)
           }
@@ -384,9 +528,6 @@ export function HomeExplorer({
           includeLocationResults={false}
           filter={kindFilter}
           onFilterChange={setKindFilter}
-          // Same pill shape as the map's own search bar — one consistent
-          // search-bar language across the app instead of two.
-          inputRoundingClassName="rounded-full"
           // Same referencePoint already driving distance-sort/radius
           // filtering below — an explicitly chosen city wins over raw
           // geolocation for search ranking too, for the same reason it
@@ -395,24 +536,71 @@ export function HomeExplorer({
         />
       </LocationWeather>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-        {forYou && forYou.length > 0 && (
-          <section aria-labelledby="for-you-heading" className="flex flex-col gap-3">
-            <h2 id="for-you-heading" className="text-lg font-semibold tracking-tight text-gray-900">
-              Pour vous
-              <span className="ml-2 text-sm font-normal text-gray-500">Les lieux que vous suivez</span>
-            </h2>
-            {/* Snap-scrolling row, bleeding to the screen edge on phones so it
-                reads as swipeable; cards keep a fixed width so the next one
-                peeks in. */}
-            <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {forYou.map((event) => (
-                <div key={event.id} className="w-[44%] max-w-56 shrink-0 snap-start sm:w-56">
-                  <EventCard event={event} morph={false} variant="tile" />
-                </div>
+      {isHome ? (
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pt-4 pb-24 sm:px-6 md:pb-28">
+          <MoodLinks layout="row" />
+
+          {forYou && forYou.length > 0 && (
+            <CardRail id="for-you-heading" title="Pour vous" subtitle="Aux lieux que vous suivez" href="/favorites">
+              {forYou.slice(0, RAIL_SIZE).map((event) => (
+                <EventCard key={event.id} event={event} morph={false} variant="tile" distanceKm={distanceTo(event.place.lat, event.place.lng)} />
               ))}
-            </div>
-          </section>
+            </CardRail>
+          )}
+
+          {eventGroups.slice(0, MAX_MOMENT_RAILS).map((group, groupIndex) => (
+            <CardRail
+              key={group.moment}
+              id={`moment-${group.moment}`}
+              title={group.label}
+              subtitle={`${group.events.length} ${group.events.length > 1 ? "événements" : "événement"}`}
+              href={momentHref(group.moment)}
+            >
+              {group.events.slice(0, RAIL_SIZE).map((event, i) => (
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  morph={false}
+                  variant="tile"
+                  eager={groupIndex === 0 && i < EAGER_CARDS}
+                  distanceKm={distanceTo(event.place.lat, event.place.lng)}
+                />
+              ))}
+            </CardRail>
+          ))}
+
+          {placesRail.length > 0 && (
+            <CardRail
+              id="places-rail"
+              title={openPlaces.length > 0 ? "Ouvert maintenant" : "Lieux à découvrir"}
+              subtitle={openPlaces.length > 0 ? `${openPlaces.length} ${openPlaces.length > 1 ? "lieux" : "lieu"}` : undefined}
+              href={openPlaces.length > 0 ? discoverHref({ ouvert: "1", vue: "place" }) : discoverHref({ vue: "place" })}
+            >
+              {placesRail.slice(0, RAIL_SIZE).map((place) => (
+                <PlaceCard key={place.id} place={place} variant="tile" distanceKm={distanceTo(place.lat, place.lng)} />
+              ))}
+            </CardRail>
+          )}
+
+          {eventGroups.length === 0 && placesRail.length === 0 && (
+            <EmptyResults title="Rien à afficher pour l'instant" description="Revenez bientôt : les lieux publient leurs événements ici." actions={[]} />
+          )}
+          <MapFab />
+        </div>
+      ) : (
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pt-4 pb-24 sm:px-6 md:pb-28">
+        {forYou && forYou.length > 0 && (
+          <CardRail id="for-you-heading" title="Pour vous" subtitle="Les lieux que vous suivez">
+            {forYou.map((event) => (
+              <EventCard
+                key={event.id}
+                event={event}
+                morph={false}
+                variant="tile"
+                distanceKm={distanceTo(event.place.lat, event.place.lng)}
+              />
+            ))}
+          </CardRail>
         )}
 
         <ExploreFilterBar
@@ -425,6 +613,22 @@ export function HomeExplorer({
           locationChip={<LocationFilter value={locationFilter} onChange={setLocationFilter} />}
           resultCount={showMerged ? mergedFeed.length : showEvents ? finalEventsList.length : finalPlacesList.length}
         />
+
+        {/* Not when the title already shows this very search. */}
+        {textQuery && textQuery !== initial?.query && (
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 truncate text-[15px] text-gray-600">
+              Résultats pour <span className="font-semibold text-gray-900">« {textQuery} »</span>
+            </p>
+            <button
+              type="button"
+              onClick={clearTextQuery}
+              className="min-h-11 shrink-0 px-1 text-sm font-medium text-gray-900 underline underline-offset-4"
+            >
+              Effacer
+            </button>
+          </div>
+        )}
 
         {paginationError && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           La suite des résultats n’a pas pu être chargée.
@@ -441,10 +645,12 @@ export function HomeExplorer({
               doesn't reach this branch anymore. */}
           {showEvents && (
             <section className="flex flex-col gap-2">
-              {eventsDisplay.heading && (
-                <div className="flex items-center gap-2">
-                  <h2 className="posto-heading text-lg text-gray-900">{eventsDisplay.heading}</h2>
-                </div>
+              {/* The plain heading is gone: the moment sections below say it
+                  better. Only a fallback or a tag keeps its own heading. */}
+              {/* The page title already names the filter; a heading here
+                  only explains a fallback list. */}
+              {eventsDisplay.note && (
+                <h2 className="posto-heading text-lg text-gray-900">{eventsDisplay.heading}</h2>
               )}
               {eventsDisplay.note && (
                 <p className="text-sm text-gray-500">{eventsDisplay.note}</p>
@@ -472,21 +678,28 @@ export function HomeExplorer({
                   actions={emptyActions()}
                 />
               )}
-              {finalEventsList.length > 0 && (
-                <div className="grid grid-cols-1 gap-y-3.5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-7 lg:grid-cols-4">
-                  {finalEventsList.map((event) => (
-                    <EventCard
-                      key={event.id}
-                      event={event}
-                      distanceKm={
-                        referencePoint
-                          ? haversineKm(referencePoint.lat, referencePoint.lng, event.place.lat, event.place.lng)
-                          : undefined
-                      }
-                    />
-                  ))}
-                </div>
-              )}
+              {/* One section per moment (En ce moment, Ce soir, Demain…), in
+                  time order: the question is "when can I go", so that is
+                  how the feed reads. */}
+              {eventGroups.map((group, groupIndex) => (
+                <section key={group.moment} aria-labelledby={`moment-${group.moment}`} className="flex flex-col gap-3 pt-2 first:pt-0">
+                  <h2 id={`moment-${group.moment}`} className="flex items-center gap-2 text-lg font-semibold tracking-tight text-gray-900">
+                    {group.moment === "now" && <span aria-hidden="true" className="size-2 rounded-full bg-green-600" />}
+                    {group.label}
+                    <span aria-hidden="true" className="text-sm font-normal text-gray-500">{group.events.length}</span>
+                  </h2>
+                  <div className="grid grid-cols-1 gap-y-3.5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-7 lg:grid-cols-4">
+                    {group.events.map((event, i) => (
+                      <EventCard
+                        key={event.id}
+                        event={event}
+                        eager={groupIndex === 0 && i < EAGER_CARDS}
+                        distanceKm={distanceTo(event.place.lat, event.place.lng)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
               {/* No button: a sentinel div instead — useLoadMoreOnScroll
                   fires the next fetch once this scrolls near the viewport.
                   Only armed on the normal (non-fallback) tier — loading
@@ -508,7 +721,7 @@ export function HomeExplorer({
                   exclusive section too (this only renders when kindFilter
                   is precisely "place"), the pin should read just as
                   clearly as the calendar does, not a plainer sibling. */}
-              {placesDisplay.heading && (
+              {placesDisplay.note && (
                 <div className="flex items-center gap-2">
                   <h2 className="posto-heading text-lg text-gray-900">{placesDisplay.heading}</h2>
                 </div>
@@ -516,24 +729,29 @@ export function HomeExplorer({
               {placesDisplay.note && (
                 <p className="text-sm text-gray-500">{placesDisplay.note}</p>
               )}
-              {openNowOnly && placesDisplay.list.length > 0 && finalPlacesList.length === 0 && (
+              {placesDisplay.list.length > 0 && finalPlacesList.length === 0 && (
                 <EmptyResults
-                  title="Rien d'ouvert pour l'instant"
-                  description="Aucun lieu n'est ouvert en ce moment. Retirez « Ouvert maintenant » pour tout voir."
-                  actions={[{ label: "Voir tous les lieux", primary: true, onClick: () => filters.setOpenNowOnly(false) }]}
+                  {...(openNowOnly && !textQuery
+                    ? {
+                        title: "Rien d'ouvert pour l'instant",
+                        description: "Aucun lieu n'est ouvert en ce moment. Retirez « Ouvert maintenant » pour tout voir.",
+                        actions: [{ label: "Voir tous les lieux", primary: true, onClick: () => filters.setOpenNowOnly(false) }],
+                      }
+                    : {
+                        title: "Aucun lieu ne correspond",
+                        description: "Essayez un autre mot, ou retirez un filtre.",
+                        actions: [{ label: "Réinitialiser", primary: true, onClick: resetAllFilters }],
+                      })}
                 />
               )}
               {finalPlacesList.length > 0 && (
                 <div className="grid grid-cols-1 gap-y-3.5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-7 lg:grid-cols-4">
-                  {finalPlacesList.map((place) => (
+                  {finalPlacesList.map((place, i) => (
                     <PlaceCard
                       key={place.id}
                       place={place}
-                      distanceKm={
-                        referencePoint
-                          ? haversineKm(referencePoint.lat, referencePoint.lng, place.lat, place.lng)
-                          : undefined
-                      }
+                      eager={i < EAGER_CARDS}
+                      distanceKm={distanceTo(place.lat, place.lng)}
                     />
                   ))}
                 </div>
@@ -554,26 +772,20 @@ export function HomeExplorer({
             <section className="flex flex-col gap-2">
               {mergedFeed.length > 0 && (
                 <div className="grid grid-cols-1 gap-y-3.5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-7 lg:grid-cols-4">
-                  {mergedFeed.map((item) =>
+                  {mergedFeed.map((item, i) =>
                     item.kind === "event" ? (
                       <EventCard
                         key={`event-${item.event.id}`}
                         event={item.event}
-                        distanceKm={
-                          referencePoint
-                            ? haversineKm(referencePoint.lat, referencePoint.lng, item.event.place.lat, item.event.place.lng)
-                            : undefined
-                        }
+                        eager={i < EAGER_CARDS}
+                        distanceKm={distanceTo(item.event.place.lat, item.event.place.lng)}
                       />
                     ) : (
                       <PlaceCard
                         key={`place-${item.place.id}`}
                         place={item.place}
-                        distanceKm={
-                          referencePoint
-                            ? haversineKm(referencePoint.lat, referencePoint.lng, item.place.lat, item.place.lng)
-                            : undefined
-                        }
+                        eager={i < EAGER_CARDS}
+                        distanceKm={distanceTo(item.place.lat, item.place.lng)}
                       />
                     ),
                   )}
@@ -596,7 +808,9 @@ export function HomeExplorer({
             </section>
           )}
         </div>
+        <MapFab />
       </div>
+      )}
     </div>
   );
 }

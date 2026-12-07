@@ -6,6 +6,7 @@ import {
   ALL_EVENT_DATES,
   formatEventDateFilterLabel,
   type EventDateFilterValue,
+  type EventDateQuickKind,
 } from "@/lib/eventDateFilter";
 import { toDateKey, addMonths, monthGridDays, WEEKDAY_LABELS } from "@/lib/dateRange";
 import { FilterChip, FilterChipOption } from "@/components/ui/FilterChip";
@@ -123,9 +124,13 @@ function RangeCalendar({ onPick }: { onPick: (start: string, end: string) => voi
 export function DateFilter({
   value,
   onChange,
+  calendarOnly = false,
 }: {
   value: EventDateFilterValue;
   onChange: (value: EventDateFilterValue) => void;
+  /** Opens straight on the calendar, for a filter bar that already shows
+   * the quick options (Ce soir, Demain…) as their own chips. */
+  calendarOnly?: boolean;
 }) {
   // "list" is the quick-option menu (Aujourd'hui/Demain/Ce week-end/Cette
   // semaine/Date précise); picking "Date précise" swaps this same panel
@@ -133,7 +138,7 @@ export function DateFilter({
   // one panel, just two steps deep for the one option that needs it.
   const [view, setView] = useState<"list" | "calendar">("list");
 
-  function pickQuick(kind: "today" | "tomorrow" | "weekend" | "week", close: () => void) {
+  function pickQuick(kind: EventDateQuickKind, close: () => void) {
     // Tapping the already-active option clears it — same one-tap-to-undo
     // reflex as BudgetFilter's own options.
     onChange(value.kind === kind ? ALL_EVENT_DATES : { kind });
@@ -144,6 +149,21 @@ export function DateFilter({
     onChange({ kind: "range", start, end });
     setView("list");
     close();
+  }
+
+  if (calendarOnly) {
+    const isRange = value.kind === "range";
+    return (
+      <FilterChip
+        icon={<CalendarKindIcon />}
+        label={isRange ? formatEventDateFilterLabel(value) : "Date"}
+        onClear={isRange ? () => onChange(ALL_EVENT_DATES) : undefined}
+        clearLabel="Réinitialiser le filtre de date"
+        panelClassName="w-auto"
+      >
+        {(close) => <RangeCalendar onPick={(start, end) => pickRange(start, end, close)} />}
+      </FilterChip>
+    );
   }
 
   return (

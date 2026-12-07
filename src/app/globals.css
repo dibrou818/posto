@@ -248,8 +248,10 @@ body {
 .posto-action-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .625rem; }
 .posto-action-bar > * { min-width: 0; }
 .posto-action-bar > * > button, .posto-action-bar > a { width: 100%; min-height: 3rem; }
+/* First action spans the row: the primary one, with the others under it. */
+.posto-action-bar--lead > :first-child { grid-column: 1 / -1; }
 @media (max-width: 639px) {
-  .posto-detail-page { padding-inline: 0; padding-bottom: 2rem; }
+  .posto-detail-page { padding-inline: 0; padding-bottom: 6rem; }
   .posto-detail-hero { height: min(76vw, 22rem); border-radius: 0 0 1.75rem 1.75rem; }
   .posto-detail-content { padding-inline: 1rem; }
 }
@@ -384,5 +386,5 @@ body {
    collapsed handle. On wide screens the results live in a side panel instead. */
 @media (max-width: 1023px) {
   .map-has-sheet .maplibregl-ctrl-bottom-left,
-  .map-has-sheet .maplibregl-ctrl-bottom-right { bottom: 4rem; }
+  .map-has-sheet .maplibregl-ctrl-bottom-right { bottom: 9.75rem; } /* above the results sheet's peek (152px) */
 }

@@ -7,7 +7,6 @@ import { ClearIcon } from "@/components/ui/FilterChip";
 export type LocationFilterValue = { label: string; lat: number; lng: number };
 
 export const LOCATION_FILTER_RADIUS_KM = 30;
-const RADIUS_KM = LOCATION_FILTER_RADIUS_KM;
 
 // Keeps the dropdown fully inside the viewport regardless of where the chip
 // sits on screen — clipping it with overflow-hidden would just cut it off
@@ -139,7 +138,7 @@ export function LocationFilter({
           <span className="flex min-w-0 items-center gap-1.5">
             <PinIcon />
             <span className="min-w-0 truncate">
-              {value ? `${value.label} · ${RADIUS_KM} km` : "Choisir une ville"}
+              {value ? value.label : "Ville"}
             </span>
           </span>
           <ChevronIcon />

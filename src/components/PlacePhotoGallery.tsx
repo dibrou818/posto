@@ -110,7 +110,7 @@ export function PlacePhotoGallery({ photos, alt }: { photos: string[]; alt: stri
   function tile(url: string, photoIndex: number, className: string, sizes: string, priority = false, overlay?: string) {
     return (
       <button key={url} type="button" onClick={(event) => openAt(photoIndex, event.currentTarget)} className={`group relative overflow-hidden bg-gray-100 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white/80 ${className}`} aria-label={`Ouvrir la photo ${photoIndex + 1} sur ${photos.length}`}>
-        {failed.has(url) ? <PhotoPlaceholder compact /> : <Image src={url} alt={`${alt} — photo ${photoIndex + 1}`} fill sizes={sizes} priority={priority} className="object-cover" onError={() => markFailed(url)} />}
+        {failed.has(url) ? <PhotoPlaceholder compact /> : <Image src={url} alt={`${alt} — photo ${photoIndex + 1}`} fill sizes={sizes} preload={priority} className="object-cover" onError={() => markFailed(url)} />}
         {overlay && <span className="absolute inset-0 grid place-items-center bg-black/45 px-1 text-center text-sm font-semibold text-on-accent tabular-nums-[1px] sm:text-base">{overlay}</span>}
       </button>
     );
@@ -159,7 +159,7 @@ export function PlacePhotoGallery({ photos, alt }: { photos: string[]; alt: stri
               style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${zoomed ? 2 : 1})`, opacity: offset.y ? Math.max(.35, 1 - offset.y / 420) : 1, transition: dragging ? "none" : "transform 280ms cubic-bezier(.22,.8,.22,1), opacity 220ms ease" }}
               onClick={() => { const now = Date.now(); if (now - lastTap.current < 280) setZoomed((value) => !value); lastTap.current = now; }}
             >
-              {failed.has(photos[index]) ? <PhotoPlaceholder /> : <Image src={photos[index]} alt={`${alt} — photo ${index + 1}`} fill sizes="100vw" priority className="object-contain" onError={() => markFailed(photos[index])} />}
+              {failed.has(photos[index]) ? <PhotoPlaceholder /> : <Image src={photos[index]} alt={`${alt} — photo ${index + 1}`} fill sizes="100vw" loading="eager" className="object-contain" onError={() => markFailed(photos[index])} />}
             </div>
           </div>
 

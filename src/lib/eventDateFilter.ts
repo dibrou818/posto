@@ -14,6 +14,7 @@ import { startOfLocalDay, fromDateKey } from "@/lib/dateRange";
 export type EventDateFilterValue =
   | { kind: "all" }
   | { kind: "today" }
+  | { kind: "tonight" }
   | { kind: "tomorrow" }
   | { kind: "weekend" }
   | { kind: "week" }
@@ -26,8 +27,11 @@ export const ALL_EVENT_DATES: EventDateFilterValue = { kind: "all" };
 // The one-tap reflex options — "Date précise" (a real range picker, see
 // DateFilter.tsx) covers everything else without needing a chip for every
 // possible case.
-export const EVENT_DATE_QUICK_OPTIONS: { kind: "today" | "tomorrow" | "weekend" | "week"; label: string }[] = [
+export type EventDateQuickKind = "today" | "tonight" | "tomorrow" | "weekend" | "week";
+
+export const EVENT_DATE_QUICK_OPTIONS: { kind: EventDateQuickKind; label: string }[] = [
   { kind: "today", label: "Aujourd'hui" },
+  { kind: "tonight", label: "Ce soir" },
   { kind: "tomorrow", label: "Demain" },
   { kind: "weekend", label: "Ce week-end" },
   { kind: "week", label: "Cette semaine" },
@@ -90,16 +94,57 @@ function weekendRange(now: Date): { start: Date; end: Date } {
   return { start, end };
 }
 
+// "Ce soir" runs from 17:00 to 05:00 the next morning: a 01:00 DJ set is
+// still tonight's outing, not tomorrow's.
+export const EVENING_START_HOUR = 17;
+export const NIGHT_END_HOUR = 5;
+
+function atHour(day: Date, offsetDays: number, hour: number): Date {
+  const d = startOfLocalDay(day);
+  d.setDate(d.getDate() + offsetDays);
+  d.setHours(hour, 0, 0, 0);
+  return d;
+}
+
+/** Whether a start time is "ce soir" seen from `now`: today 17:00 to
+ * tomorrow 05:00, plus, between midnight and 05:00, the rest of the night
+ * already under way. */
+export function isTonight(start: Date, now: Date): boolean {
+  if (start >= atHour(now, 0, EVENING_START_HOUR) && start < atHour(now, 1, NIGHT_END_HOUR)) return true;
+  return now.getHours() < NIGHT_END_HOUR && start < atHour(now, 0, NIGHT_END_HOUR);
+}
+
+/** The first moment of tonight's window, for events already running. */
+function tonightStart(now: Date): Date {
+  return now.getHours() < NIGHT_END_HOUR ? now : atHour(now, 0, EVENING_START_HOUR);
+}
+
+/** Start of the next day's window for "Demain" in the grouped feed. */
+export function nightEnd(now: Date, offsetDays: number): Date {
+  return atHour(now, offsetDays, NIGHT_END_HOUR);
+}
+
+/** `end` is the event's end (see eventEndDate); when given, an event that
+ * started earlier and is still running inside the range also matches
+ * "Ce soir" (an afternoon-to-midnight party, say). */
 export function matchesEventDateFilter(
   startDatetime: string,
   filter: EventDateFilterValue,
   now = new Date(),
+  end?: Date,
 ): boolean {
   if (filter.kind === "all") return true;
 
   const start = new Date(startDatetime);
 
   if (filter.kind === "today") return isSameLocalDay(start, now);
+
+  if (filter.kind === "tonight") {
+    if (isTonight(start, now)) return true;
+    // Started earlier, still running once the evening begins.
+    const eveningStart = tonightStart(now);
+    return Boolean(end && start < eveningStart && end > eveningStart && end > now);
+  }
 
   if (filter.kind === "tomorrow") {
     const tomorrow = new Date(now);

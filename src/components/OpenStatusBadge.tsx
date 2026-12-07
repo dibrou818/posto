@@ -4,7 +4,9 @@ import { STATUS_DOT } from "@/components/OpenStatusLabel";
 function describe(status: OpenStatus): string {
   const short = formatOpenStatus(status);
   const lower = `${short.charAt(0).toLowerCase()}${short.slice(1)}`;
-  if (status.open) return short === "Ouvert" ? "Ouvert maintenant" : `Ouvert · ${lower}`;
+  // "Ouvert jusqu'à 2 h" already says it all; "Ferme dans 20 min" and
+  // "Ouvre à 17 h" get the current state in front.
+  if (status.open) return short.startsWith("Ouvert") ? short : `Ouvert · ${lower}`;
   return short === "Fermé" ? "Fermé" : `Fermé · ${lower}`;
 }
 
@@ -21,7 +23,7 @@ const BOX = {
 export function OpenStatusBadge({ status }: { status: OpenStatus }) {
   const tone = openStatusTone(status);
   return (
-    <p className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium tabular-nums ${BOX[tone]}`}>
+    <p className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap tabular-nums ${BOX[tone]}`}>
       <span className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[tone]}`} aria-hidden="true" />
       {describe(status)}
     </p>

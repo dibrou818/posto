@@ -11,8 +11,12 @@ export type UserLocation = { lat: number; lng: number };
  * Location isn't requested here — callers pass it in once the user has
  * explicitly opted in (see LocationWeather), so no silent permission
  * prompt fires just from rendering this hook. */
-export function usePlacesExplorer(places: PlaceWithRelations[], userLocation?: UserLocation | null) {
-  const [selectedTag, setSelectedTag] = useState<TagFilter | null>(null);
+export function usePlacesExplorer(
+  places: PlaceWithRelations[],
+  userLocation?: UserLocation | null,
+  initialTag: TagFilter | null = null,
+) {
+  const [selectedTag, setSelectedTag] = useState<TagFilter | null>(initialTag);
 
   const filteredPlaces = useMemo(() => {
     if (!selectedTag) return places;

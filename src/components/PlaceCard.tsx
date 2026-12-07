@@ -15,18 +15,28 @@ export function PlaceCard({
   distanceKm,
   morph = true,
   variant = "auto",
+  eager = false,
 }: {
   place: PlaceWithRelations;
   distanceKm?: number;
   morph?: boolean;
   variant?: CardVariant;
+  /** For the first cards on screen: loads the photo right away, at high
+   * priority, instead of lazily (it is likely the page's largest image). */
+  eager?: boolean;
 }) {
   const c = cardClasses(variant);
   const openStatus = getOpenStatus(place.opening_hours);
   const hasHours = place.opening_hours.some((hour) => hour.zone_name === null);
   const statusLabel = hasHours ? formatOpenStatus(openStatus) : "Horaires non renseignés";
   const dot = STATUS_DOT[openStatusTone(openStatus, hasHours)];
-  const meta = [place.address, distanceKm !== undefined ? formatDistance(distanceKm) : null].filter(Boolean);
+  // "Bar · Billard · 450 m": what it is and how far, the two things that
+  // decide a visit. The street comes after, smaller.
+  const meta = [
+    ...place.tags.slice(0, 2).map((tag) => tag.label),
+    distanceKm !== undefined ? formatDistance(distanceKm) : null,
+  ].filter(Boolean);
+  const street = place.address?.split(",")[0]?.trim() || null;
 
   const photo = (
     <div className={c.photo}>
@@ -37,6 +47,8 @@ export function PlaceCard({
           fill
           sizes={variant === "tile" ? "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" : CARD_IMAGE_SIZES}
           className="object-cover"
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : "auto"}
         />
       ) : (
         <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-gray-500 [&_svg]:h-6 [&_svg]:w-6">
@@ -65,10 +77,8 @@ export function PlaceCard({
             <OpenStatusLabel status={openStatus} hasHours={hasHours} />
           </p>
           <h3 className={`${c.title} leading-snug font-semibold text-gray-900`}>{place.name}</h3>
-          <p className="line-clamp-1 text-sm text-gray-600">{meta.join(" · ")}</p>
-          {place.tags.length > 0 && (
-            <p className="line-clamp-1 text-xs text-gray-500 sm:text-sm">{place.tags.map((tag) => tag.label).join(" · ")}</p>
-          )}
+          {meta.length > 0 && <p className="line-clamp-1 text-sm text-gray-600">{meta.join(" · ")}</p>}
+          {street && <p className="line-clamp-1 text-xs text-gray-500 sm:text-sm">{street}</p>}
         </div>
       </div>
     </Link>

@@ -8,6 +8,7 @@ import { MapWarmup } from "@/components/MapWarmup";
 import { MainContent } from "@/components/MainContent";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { Toaster } from "@/components/ui/Toaster";
+import { GuestFavoritesSync } from "@/components/consumer/GuestFavoritesSync";
 import { createClient } from "@/lib/supabase/server";
 
 const geistSans = Geist({
@@ -104,8 +105,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             rendered height, and skips itself on /landing where there's no
             BottomNav to clear (see MainContent.tsx's own comment). */}
         <MainContent>{children}</MainContent>
-        <BottomNav user={user} />
+        <BottomNav />
         <Toaster />
+        <GuestFavoritesSync />
         <MapWarmup />
       </body>
     </html>

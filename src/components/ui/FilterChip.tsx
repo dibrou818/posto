@@ -63,15 +63,11 @@ export function FilterChip({
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  // Left-aligned (under the button's own left edge) by default, same as
-  // this shell always was — flipped to right-aligned only when the panel,
-  // once actually rendered and measured, would otherwise run past the
-  // viewport's right edge. Re-measured fresh every time the panel opens
-  // (a chip's position in its row, or the viewport itself, can change
-  // between opens), and via useLayoutEffect specifically so the flip (if
-  // any) happens before the browser paints — no visible jump from one side
-  // to the other.
-  const [alignRight, setAlignRight] = useState(false);
+  // The panel is `fixed`, placed from the chip's on-screen position: the
+  // chips now sit in a horizontally scrolling row, whose overflow would clip
+  // an absolutely positioned panel. Left-aligned under the chip, pulled back
+  // inside the viewport when it would run past the right edge.
+  const [panelPos, setPanelPos] = useState<{ top: number; left: number } | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -89,21 +85,28 @@ export function FilterChip({
   }, [open]);
 
   useLayoutEffect(() => {
-    // The setState calls below are wrapped in a microtask rather than
-    // called directly in the effect body — same fix as LocationWeather's
-    // own mount effect elsewhere in this app — since a synchronous setState
-    // here would itself resynchronously re-run every other effect on this
-    // commit. A microtask still drains before the browser's next paint
-    // (unlike, say, a setTimeout), so this keeps the actual point of using
-    // useLayoutEffect — no visible flash from one side to the other.
-    if (!open) {
-      queueMicrotask(() => setAlignRight(false));
-      return;
+    if (!open) return;
+    function reposition() {
+      const container = containerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const panelWidth = panelRef.current?.offsetWidth ?? 0;
+      const left = Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(rect.left, window.innerWidth - panelWidth - VIEWPORT_MARGIN),
+      );
+      setPanelPos({ top: rect.bottom + 4, left });
     }
-    const panel = panelRef.current;
-    if (!panel) return;
-    const overflowsRight = panel.getBoundingClientRect().right > window.innerWidth - VIEWPORT_MARGIN;
-    queueMicrotask(() => setAlignRight(overflowsRight));
+    reposition();
+    // Once more after the panel has rendered and has a real width.
+    const frame = requestAnimationFrame(reposition);
+    window.addEventListener("resize", reposition);
+    window.addEventListener("scroll", reposition, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("scroll", reposition, true);
+    };
   }, [open]);
 
   return (
@@ -147,7 +150,8 @@ export function FilterChip({
       {open && (
         <div
           ref={panelRef}
-          className={`absolute top-full z-50 mt-1 ${alignRight ? "right-0" : "left-0"} ${panelClassName} rounded-lg border border-gray-200 bg-white p-1.5 shadow-lg`}
+          style={panelPos ? { top: panelPos.top, left: panelPos.left } : { visibility: "hidden" }}
+          className={`fixed z-50 ${panelClassName} rounded-lg border border-gray-200 bg-white p-1.5 shadow-lg`}
         >
           {children(() => setOpen(false))}
         </div>

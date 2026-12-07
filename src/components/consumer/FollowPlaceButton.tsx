@@ -14,6 +14,7 @@ export function FollowPlaceButton({
   return (
     <FavoriteActionButton
       userId={userId}
+      guestItem={{ kind: "place", id: placeId }}
       active={initialFollowing}
       tone="secondary"
       labels={{ off: "Suivre", on: "Suivi" }}

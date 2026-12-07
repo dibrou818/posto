@@ -117,26 +117,34 @@ function WeatherIcon({ code, isDay }: { code: number | null; isDay: boolean }) {
   return <StormIcon />;
 }
 
-/** Full-width hero banner at the top of the homepage: the user's located
- * city centered front and center, current temperature + a matching weather
- * icon tucked small in the bottom-right corner, and `children` (the search
- * bar) rendered inside it — one cohesive "here's where you are, here's how
- * to look elsewhere" block instead of a plain click-to-locate row sitting
- * above an unrelated search bar. Before location is granted, the same
- * banner shows a centered call-to-action instead of a city name; the search
- * bar stays usable either way. */
+/** The top of a browsing screen, in the platform style: one quiet line with
+ * where you are and the weather (tap to locate again), an optional item on
+ * the right (the profile avatar), a large title, then `children` (the search
+ * bar). It also locates the visitor on mount and reports it through
+ * `onLocated` / `onCityResolved`. No photo: the content below is the color. */
 export function LocationWeather({
   onLocated,
   onCityResolved,
+  title,
+  leading,
+  trailing,
   children,
 }: {
-  onLocated: (loc: UserLocation) => void;
+  /** `approximate` is true for the IP fallback (city-level at best). */
+  onLocated: (loc: UserLocation, approximate: boolean) => void;
   /** Fired once the city name resolves (or fails to), bundled with the same
    * coords — a separate callback rather than reusing `onLocated` so callers
    * needing the city (e.g. auto-filling a location filter) never have to
    * read back a possibly-stale `userLocation` from their own state. */
   onCityResolved?: (city: string | null, loc: UserLocation) => void;
-  /** The search bar, rendered inside the banner below the city/prompt. */
+  /** The large title under the location line. */
+  title: ReactNode;
+  /** Replaces the location line's left side (a back link on a sub-screen);
+   * the visitor is still located, for distances. */
+  leading?: ReactNode;
+  /** Shown at the right of the location line (the profile avatar). */
+  trailing?: ReactNode;
+  /** The search bar, under the title. */
   children?: ReactNode;
 }) {
   const [state, setState] = useState<State>({ status: "idle" });
@@ -146,7 +154,7 @@ export function LocationWeather({
   // way, just fed different coordinates and tagged with whether they're
   // approximate.
   async function resolveAndSetGranted(location: UserLocation, approximate: boolean, fallbackCity: string | null) {
-    onLocated(location);
+    onLocated(location, approximate);
     try {
       const res = await fetch(`/api/location?lat=${location.lat}&lng=${location.lng}`);
       const data = await res.json();
@@ -179,22 +187,32 @@ export function LocationWeather({
     }
   }
 
-  // Already located elsewhere this session — the map's own locate button,
-  // or this same banner on an earlier page load — reuse it immediately
-  // instead of showing the "Cliquer pour activer" prompt again. Runs once
-  // on mount; requestLocation() below (the button) still works exactly the
-  // same way whenever there's nothing stored yet.
+  // Locates the visitor as soon as the page opens: "what's on near me" is
+  // the whole point of this screen, so waiting for a tap on a small button
+  // left most visitors without distances. A position already found this
+  // session (here or on the map) is reused; if it was only the IP guess and
+  // the browser has since been allowed, the real position replaces it.
+  // Refused or unavailable, the IP fallback and then the plain Lille list
+  // take over (see tryIpFallback).
   useEffect(() => {
     const stored = readUserLocation();
-    if (!stored) return;
-    // Deferred a tick (react-hooks/set-state-in-effect): setState must not
-    // run synchronously inside an effect body, only from a callback — same
-    // reasoning as Map.tsx's own setInitError. resolveAndSetGranted sets
-    // state itself (eventually, after its own await), so it has to move
-    // into the same deferred callback, not just the "loading" state.
+    // Deferred a tick (react-hooks/set-state-in-effect): state is only set
+    // from callbacks, never synchronously in the effect body.
     queueMicrotask(() => {
+      if (!stored) {
+        requestLocation();
+        return;
+      }
       setState({ status: "loading" });
       void resolveAndSetGranted({ lat: stored.lat, lng: stored.lng }, stored.approximate, stored.city);
+      if (stored.approximate) {
+        void navigator.permissions
+          ?.query({ name: "geolocation" })
+          .then((permission) => {
+            if (permission.state === "granted") requestLocation();
+          })
+          .catch(() => {});
+      }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -234,65 +252,42 @@ export function LocationWeather({
     );
   }
 
-  const label =
-    state.status === "loading"
-      ? "Localisation en cours…"
-      : state.status === "denied"
-        ? "Localisation indisponible · réessayer"
-        : "Autour de moi";
+  const placeLabel =
+    state.status === "granted"
+      ? state.city
+      : state.status === "loading"
+        ? "Localisation…"
+        : state.status === "denied"
+          ? "Activer la localisation"
+          : "Autour de moi";
 
   return (
-    // No overflow-hidden here: this hero has nothing decorative overflowing
-    // its own bounds, but it does contain the search bar's results dropdown
-    // (via `children`), which is taller than the hero itself once open —
-    // overflow-hidden would clip it exactly at the hero's bottom edge
-    // instead of letting it float over the page content below, the way an
-    // absolutely-positioned dropdown is supposed to.
-    <div
-      // Height comes only from this padding — bg-cover/bg-center below is
-      // untouched, so shrinking it just shows less of the photo's vertical
-      // extent (still fully cropped-to-fill, never stretched); a taller
-      // value here later would simply reveal more of the same photo again.
-      className="relative w-full bg-gray-900 bg-cover bg-center px-4 pt-8 pb-12 sm:px-6 sm:pt-12 sm:pb-14"
-      style={{ backgroundImage: "url('/hero-photo.png')" }}
-    >
-      {/* The gradient keeps the product promise readable over every part of
-          the photo while preserving the warm atmosphere of the image. */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/35 to-black/45" />
-
-      <div className="relative z-10 mx-auto flex max-w-2xl flex-col items-center gap-4">
-        <h1 className="posto-heading text-center text-3xl text-balance text-on-accent sm:text-5xl sm:tracking-[-0.02em]">
-          On fait quoi à Lille aujourd’hui&nbsp;?
-        </h1>
-
-        {children && <div className="w-full">{children}</div>}
-      </div>
-
-      {/* One quiet line in the corner instead of a block of location copy:
-          the city itself is already the chip right under the search bar, so
-          this only adds what that chip doesn't — the weather — or, before
-          the visitor is located, the single button to get located. */}
-      {state.status === "granted" ? (
-        state.temperatureC !== null && (
-          <div
-            className="absolute right-4 bottom-3 z-10 flex items-center gap-1.5 text-on-accent/80 sm:right-6 sm:bottom-4"
-            title={state.approximate ? "Position approximative" : undefined}
+    <div className="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6 md:pt-6">
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        {leading ?? (
+          <button
+            type="button"
+            onClick={requestLocation}
+            disabled={state.status === "loading"}
+            title={state.status === "granted" && state.approximate ? "Position approximative · toucher pour préciser" : "Me localiser"}
+            className="-ml-1 flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-1 text-sm font-medium text-gray-600 transition-colors hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900/20 disabled:opacity-70"
           >
-            <WeatherIcon code={state.weatherCode} isDay={state.isDay} />
-            <span className="text-xs font-medium sm:text-sm">{Math.round(state.temperatureC)}°C</span>
-          </div>
-        )
-      ) : (
-        <button
-          type="button"
-          onClick={requestLocation}
-          disabled={state.status === "loading"}
-          className="absolute right-4 bottom-3 z-10 flex min-h-8 items-center gap-1.5 rounded-full border border-on-accent/25 bg-black/20 px-3 py-1 text-xs font-medium text-on-accent/90 transition-colors hover:bg-black/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:opacity-60 sm:right-6 sm:bottom-4"
-        >
-          <LocationIcon />
-          {label}
-        </button>
-      )}
+            <span className="shrink-0 text-gray-900"><LocationIcon /></span>
+            <span className="truncate text-gray-900">{placeLabel}</span>
+            {state.status === "granted" && state.temperatureC !== null && (
+              <span className="flex shrink-0 items-center gap-1 text-gray-500">
+                <span aria-hidden="true">·</span>
+                <WeatherIcon code={state.weatherCode} isDay={state.isDay} />
+                <span className="tabular-nums">{Math.round(state.temperatureC)}°</span>
+              </span>
+            )}
+          </button>
+        )}
+        {trailing}
+      </div>
+      <h1 className="posto-heading mt-1 text-[32px] leading-[1.1] tracking-[-0.02em] text-gray-900 sm:text-4xl">{title}</h1>
+      {/* z-20: the search suggestions open over the content below. */}
+      {children && <div className="relative z-20 mt-4">{children}</div>}
     </div>
   );
 }

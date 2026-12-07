@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { LoginPrompt } from "@/components/consumer/LoginPrompt";
 import { toast } from "@/components/ui/Toaster";
+import { toggleGuestFavorite, useGuestFavorites, type GuestFavoriteKind } from "@/lib/guestFavorites";
 
 function BookmarkIcon({ filled }: { filled: boolean }) {
   return (
@@ -26,6 +27,7 @@ export function FavoriteActionButton({
   ariaLabels,
   prompt,
   onToggle,
+  guestItem,
   tone = "primary",
 }: {
   userId: string | null;
@@ -34,9 +36,15 @@ export function FavoriteActionButton({
   ariaLabels: { off: string; on: string };
   prompt: { title: string; description: string };
   onToggle: (supabase: ReturnType<typeof createClient>, userId: string, active: boolean) => PromiseLike<{ error: unknown }>;
+  /** What to keep on the device for a visitor without an account. Without
+   * it, a signed-out tap opens the sign-in prompt as before. */
+  guestItem?: { kind: GuestFavoriteKind; id: string };
   tone?: "primary" | "secondary";
 }) {
-  const [on, setOn] = useState(active);
+  const [signedInOn, setOn] = useState(active);
+  const guestFavorites = useGuestFavorites();
+  const isGuest = !userId && guestItem !== undefined;
+  const on = isGuest ? guestFavorites[guestItem.kind].includes(guestItem.id) : signedInOn;
   // Bumped each time the button turns on, to replay the small "pop" on its
   // icon (the key remounts it).
   const [popKey, setPopKey] = useState(0);
@@ -45,6 +53,12 @@ export function FavoriteActionButton({
   const router = useRouter();
 
   async function toggle() {
+    if (isGuest) {
+      const nowOn = toggleGuestFavorite(guestItem.kind, guestItem.id);
+      if (nowOn) setPopKey((key) => key + 1);
+      toast(nowOn ? "Ajouté à vos favoris" : "Retiré de vos favoris", nowOn ? { label: "Voir", href: "/favorites" } : undefined);
+      return;
+    }
     if (!userId) {
       setPromptOpen(true);
       return;

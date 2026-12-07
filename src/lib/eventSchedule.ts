@@ -113,10 +113,25 @@ export function isEventHappeningNow(
   now: Date = new Date(),
 ): boolean {
   const start = new Date(startIso);
-  const end = endIso
-    ? new Date(endIso)
-    : new Date(start.getTime() + (durationMinutes ?? DEFAULT_EVENT_DURATION_MINUTES) * 60_000);
-  return now >= start && now <= end;
+  return now >= start && now <= eventEndDate(startIso, endIso, durationMinutes);
+}
+
+/** When the event ends: end_datetime if set, else start + its typical
+ * duration, else the 2h default. */
+export function eventEndDate(startIso: string, endIso: string | null, durationMinutes: number | null): Date {
+  if (endIso) return new Date(endIso);
+  return new Date(new Date(startIso).getTime() + (durationMinutes ?? DEFAULT_EVENT_DURATION_MINUTES) * 60_000);
+}
+
+/** True once the event has ended. The upcoming-events queries also return
+ * events already under way, so lists drop the finished ones with this. */
+export function isEventOver(
+  startIso: string,
+  endIso: string | null,
+  durationMinutes: number | null,
+  now: Date = new Date(),
+): boolean {
+  return eventEndDate(startIso, endIso, durationMinutes) < now;
 }
 
 const PRICE_UNIT_LABEL: Record<string, string> = {
