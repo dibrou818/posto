@@ -158,7 +158,7 @@ export function LocationFilter({
 
       {open && dropdownPos && (
         <div
-          className="fixed z-50 rounded-lg border border-gray-200 bg-white p-2 shadow-lg"
+          className="fixed z-50 rounded-xl border border-gray-200 bg-white p-2 shadow-lg"
           style={{ top: dropdownPos.top, left: dropdownPos.left, width: dropdownPos.width }}
         >
           <input

@@ -27,7 +27,7 @@ export function CardRail({
         <div className="flex items-center justify-between gap-3">
           <h2 id={id} className="min-w-0 truncate text-xl font-semibold tracking-tight text-gray-900">{title}</h2>
           {href && (
-            <Link href={href} className="-my-2 -mr-1 flex min-h-11 shrink-0 items-center px-1 text-[15px] font-medium text-gray-500 transition-colors hover:text-gray-900">
+            <Link href={href} className="-my-2 -mr-1 flex min-h-11 shrink-0 items-center px-1 text-[15px] font-medium text-gray-500 transition-colors hover:text-gray-900 focus:outline-none focus-visible:rounded-full focus-visible:ring-2 focus-visible:ring-gray-900/20">
               {actionLabel}
             </Link>
           )}

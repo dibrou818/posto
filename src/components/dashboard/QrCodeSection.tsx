@@ -98,7 +98,7 @@ export function QrCodeSection({
             // system, which already runs at z-[1000]+) needs a z-index
             // above both — z-50 is the established value (see
             // LocationFilter) for exactly that.
-            <div className="absolute top-full left-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-white p-3 text-xs leading-relaxed text-gray-600 shadow-lg">
+            <div className="absolute top-full left-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-3 text-xs leading-relaxed text-gray-600 shadow-lg">
               Ce QR code renvoie vers{" "}
               <a href={fullUrl} className="font-medium break-all text-gray-900 underline">
                 {fullUrl}

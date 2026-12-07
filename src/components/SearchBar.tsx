@@ -368,7 +368,7 @@ export function SearchBar({
         // tooltip for the full reasoning. On the homepage both of those
         // are visible at once, and this dropdown sits right under the
         // header.
-        <div className="absolute z-50 mt-1 max-h-[min(24rem,calc(100dvh-6rem))] w-full overflow-y-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+        <div className="absolute z-50 mt-1 max-h-[min(24rem,calc(100dvh-6rem))] w-full overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg">
           <div hidden={isControlled} className="flex gap-1.5 border-b border-gray-100 px-3 py-2">
             {RESULT_KIND_OPTIONS.map((option) => (
               <button

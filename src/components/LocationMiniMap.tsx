@@ -11,7 +11,7 @@ const LocationMiniMapCanvas = dynamic(
   () => import("@/components/LocationMiniMapCanvas").then((m) => m.LocationMiniMapCanvas),
   {
     ssr: false,
-    loading: () => <div className="h-52 w-full animate-pulse rounded-2xl bg-gray-100" />,
+    loading: () => <div className="posto-skeleton h-52 w-full rounded-2xl" />,
   },
 );
 

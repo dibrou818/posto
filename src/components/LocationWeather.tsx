@@ -126,6 +126,7 @@ export function LocationWeather({
   onLocated,
   onCityResolved,
   title,
+  subtitle,
   leading,
   trailing,
   children,
@@ -139,6 +140,8 @@ export function LocationWeather({
   onCityResolved?: (city: string | null, loc: UserLocation) => void;
   /** The large title under the location line. */
   title: ReactNode;
+  /** One short line under the title (the product pitch on the home screen). */
+  subtitle?: ReactNode;
   /** Replaces the location line's left side (a back link on a sub-screen);
    * the visitor is still located, for distances. */
   leading?: ReactNode;
@@ -286,6 +289,7 @@ export function LocationWeather({
         {trailing}
       </div>
       <h1 className="posto-heading mt-1 text-[32px] leading-[1.1] tracking-[-0.02em] text-gray-900 sm:text-4xl">{title}</h1>
+      {subtitle && <p className="mt-1.5 max-w-prose text-[15px] leading-snug text-gray-500 sm:text-base">{subtitle}</p>}
       {/* z-20: the search suggestions open over the content below. */}
       {children && <div className="relative z-20 mt-4">{children}</div>}
     </div>

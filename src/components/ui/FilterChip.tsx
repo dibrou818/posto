@@ -151,7 +151,7 @@ export function FilterChip({
         <div
           ref={panelRef}
           style={panelPos ? { top: panelPos.top, left: panelPos.left } : { visibility: "hidden" }}
-          className={`fixed z-50 ${panelClassName} rounded-lg border border-gray-200 bg-white p-1.5 shadow-lg`}
+          className={`fixed z-50 ${panelClassName} rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg`}
         >
           {children(() => setOpen(false))}
         </div>

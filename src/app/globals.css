@@ -228,8 +228,10 @@ button:disabled { cursor: not-allowed; }
    scroll-container candidate, which breaks `position: sticky` on anything
    inside it (e.g. the desktop header) since the browser can no longer tell
    which ancestor a sticky child should stick relative to. */
-html {
-  overflow-x: hidden;
+html, body {
+  /* clip (not hidden): it creates no scroll container, so sticky children
+     (the desktop header) keep working even with it on body too. */
+  overflow-x: clip;
 }
 
 body {

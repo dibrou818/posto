@@ -489,6 +489,7 @@ export function HomeExplorer({
         }}
         onCityResolved={handleCityResolved}
         title={isHome ? homeTitle : (title ?? "Découvrir")}
+        subtitle={isHome ? "Bars, jeux, soirées : trouvez en un coup d’œil où sortir à Lille, ce soir comme ce week-end." : undefined}
         leading={
           isHome ? undefined : (
             <Link
