@@ -21,18 +21,23 @@ export function ListRow({
   label,
   detail,
   value,
+  media,
 }: {
   href: string;
-  icon: ReactNode;
+  icon?: ReactNode;
   label: string;
-  detail?: string;
+  detail?: ReactNode;
   value?: string | number;
+  /** A thumbnail shown instead of the icon tile (a place's photo). */
+  media?: ReactNode;
 }) {
   return (
     <Link href={href} className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:bg-gray-50">
-      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-900">
-        {icon}
-      </span>
+      {media ?? (
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-900">
+          {icon}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-medium text-gray-900">{label}</span>
         {detail && <span className="block truncate text-sm text-gray-500">{detail}</span>}
@@ -60,6 +65,12 @@ export const ListIcons = {
   ),
   store: (
     <svg viewBox="0 0 24 24" width="17" height="17" {...stroke}><path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12v8h13v-8M10 20v-4.5h4V20" /></svg>
+  ),
+  plus: (
+    <svg viewBox="0 0 24 24" width="17" height="17" {...stroke}><path d="M12 5v14M5 12h14" /></svg>
+  ),
+  megaphone: (
+    <svg viewBox="0 0 24 24" width="17" height="17" {...stroke}><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1ZM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /></svg>
   ),
   compass: (
     <svg viewBox="0 0 24 24" width="17" height="17" {...stroke}><circle cx="12" cy="12" r="8.5" /><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" /></svg>

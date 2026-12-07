@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getFollowedPlaces, getPlacesByOwner, getSavedEvents } from "@/lib/queries";
@@ -8,7 +9,9 @@ import { CardRail } from "@/components/ui/CardRail";
 import { ListGroup, ListIcons, ListRow } from "@/components/ui/ListGroup";
 import { getEventStatus } from "@/lib/dashboardEventStatus";
 import { displayName } from "@/lib/displayName";
-import { buttonClass } from "@/lib/ui";
+import { buttonClass, segmentedItemClass, segmentedTrackClass } from "@/lib/ui";
+import { isEventOver } from "@/lib/eventSchedule";
+import { getOpenStatus, formatOpenStatus } from "@/lib/opening-hours";
 
 export const metadata: Metadata = { title: "Profil · Posto", robots: { index: false, follow: false } };
 
@@ -19,8 +22,18 @@ const titleClass = "posto-heading text-[32px] leading-[1.1] tracking-[-0.02em] t
 /** Profil, the fifth tab. Signed out it is a real page, not a bare login
  * form: why an account helps, one button to create it, and the same links
  * a member has. Signed in: who you are, what's coming up, then settings
- * grouped the way the platform apps group them. */
-export default async function AccountPage() {
+ * grouped the way the platform apps group them.
+ *
+ * An account that owns a venue has two hats. Its profile opens on the pro
+ * side (its venues, one button into the dashboard) and a Pro / Perso switch
+ * at the top flips to the personal side, so the two never mix on one
+ * screen. The side is in the URL (?espace=perso) so back and reload keep it. */
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ espace?: string }>;
+}) {
+  const { espace } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -71,6 +84,23 @@ export default async function AccountPage() {
   const name = displayName(user);
   const now = new Date();
   const upcoming = savedEvents.filter((event) => getEventStatus(event, now).key !== "past");
+  const isPro = places.length > 0;
+  const side: "pro" | "perso" = isPro && espace !== "perso" ? "pro" : "perso";
+
+  // Pro side: what's still to come at each venue, in one query.
+  const upcomingByPlace = new Map<string, number>();
+  if (side === "pro") {
+    const { data: events } = await supabase
+      .from("events")
+      .select("place_id, start_datetime, end_datetime, duration_minutes")
+      .in("place_id", places.map((place) => place.id));
+    for (const event of events ?? []) {
+      if (isEventOver(event.start_datetime, event.end_datetime, event.duration_minutes, now)) continue;
+      upcomingByPlace.set(event.place_id, (upcomingByPlace.get(event.place_id) ?? 0) + 1);
+    }
+  }
+  const upcomingProEvents = [...upcomingByPlace.values()].reduce((sum, n) => sum + n, 0);
+  const openPlaces = places.filter((place) => getOpenStatus(place.opening_hours).open).length;
 
   return (
     <div className={pageClass}>
@@ -85,36 +115,96 @@ export default async function AccountPage() {
         </div>
       </header>
 
-      {upcoming.length > 0 && (
-        <div className="mt-8">
-          <CardRail id="upcoming-saved" title="Bientôt" subtitle="Vos sorties enregistrées" href="/favorites">
-            {upcoming.slice(0, 6).map((event) => (
-              <EventCard key={event.id} event={event} morph={false} variant="tile" />
-            ))}
-          </CardRail>
-        </div>
+      {isPro && (
+        <nav aria-label="Espace" className={`${segmentedTrackClass} mt-6`}>
+          <Link href="/account" replace scroll={false} aria-current={side === "pro" ? "page" : undefined} className={segmentedItemClass(side === "pro", "text-center")}>
+            Pro
+          </Link>
+          <Link href="/account?espace=perso" replace scroll={false} aria-current={side === "perso" ? "page" : undefined} className={segmentedItemClass(side === "perso", "text-center")}>
+            Perso
+          </Link>
+        </nav>
       )}
 
-      <ListGroup title="Mon activité">
-        <ListRow href="/favorites" icon={ListIcons.calendar} label="Sorties enregistrées" value={upcoming.length} />
-        <ListRow href="/favorites" icon={ListIcons.heart} label="Lieux suivis" value={followedPlaces.length} />
-      </ListGroup>
+      {side === "pro" ? (
+        <>
+          <section className="mt-6 rounded-3xl bg-gray-100 p-5">
+            <p className="text-sm font-medium text-gray-500">Espace professionnel</p>
+            <p className="mt-1 text-xl font-semibold tracking-tight text-gray-900">
+              {places.length === 1 ? places[0].name : `${places.length} lieux`}
+            </p>
+            <dl className="mt-4 grid grid-cols-2 gap-3">
+              <div>
+                <dt className="text-sm text-gray-500">Événements à venir</dt>
+                <dd className="posto-heading text-2xl text-gray-900 tabular-nums">{upcomingProEvents}</dd>
+              </div>
+              <div>
+                <dt className="text-sm text-gray-500">{places.length > 1 ? "Lieux ouverts" : "En ce moment"}</dt>
+                <dd className="posto-heading text-2xl text-gray-900 tabular-nums">
+                  {places.length > 1 ? `${openPlaces}/${places.length}` : openPlaces ? "Ouvert" : "Fermé"}
+                </dd>
+              </div>
+            </dl>
+            <Link href="/dashboard" className={buttonClass("default", "mt-5 w-full")}>
+              Ouvrir l’espace pro
+            </Link>
+          </section>
+
+          <ListGroup title={places.length > 1 ? "Mes lieux" : "Mon lieu"}>
+            {places.map((place) => {
+              const count = upcomingByPlace.get(place.id) ?? 0;
+              const hasHours = place.opening_hours.some((h) => h.zone_name === null);
+              return (
+                <ListRow
+                  key={place.id}
+                  href={`/dashboard/places/${place.id}`}
+                  label={place.name}
+                  detail={[hasHours ? formatOpenStatus(getOpenStatus(place.opening_hours)) : null, `${count} ${count > 1 ? "événements à venir" : "événement à venir"}`].filter(Boolean).join(" · ")}
+                  media={
+                    <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                      {place.cover_photo_url && <Image src={place.cover_photo_url} alt="" fill sizes="40px" className="object-cover" />}
+                    </span>
+                  }
+                />
+              );
+            })}
+          </ListGroup>
+
+          <ListGroup title="Actions rapides">
+            {places.length === 1 && (
+              <ListRow href={`/dashboard/places/${places[0].id}/evenements/nouveau`} icon={ListIcons.megaphone} label="Publier un événement" />
+            )}
+            <ListRow href="/dashboard/places/new" icon={ListIcons.plus} label="Ajouter un lieu" />
+            <ListRow href={`/places/${places[0].id}`} icon={ListIcons.compass} label="Voir ma page publique" detail={places.length > 1 ? places[0].name : undefined} />
+          </ListGroup>
+        </>
+      ) : (
+        <>
+          {upcoming.length > 0 && (
+            <div className="mt-8">
+              <CardRail id="upcoming-saved" title="Bientôt" subtitle="Vos sorties enregistrées" href="/favorites">
+                {upcoming.slice(0, 6).map((event) => (
+                  <EventCard key={event.id} event={event} morph={false} variant="tile" />
+                ))}
+              </CardRail>
+            </div>
+          )}
+
+          <ListGroup title="Mon activité">
+            <ListRow href="/favorites" icon={ListIcons.calendar} label="Sorties enregistrées" value={upcoming.length} />
+            <ListRow href="/favorites" icon={ListIcons.heart} label="Lieux suivis" value={followedPlaces.length} />
+          </ListGroup>
+
+          {!isPro && (
+            <ListGroup title="Professionnels">
+              <ListRow href="/dashboard/places/new" icon={ListIcons.store} label="Ajouter mon lieu" detail="Présenter mon lieu et publier ses événements" />
+            </ListGroup>
+          )}
+        </>
+      )}
 
       <ListGroup title="Compte">
         <ListRow href="/account/settings" icon={ListIcons.gear} label="Paramètres" detail="Email, mot de passe et sécurité" />
-      </ListGroup>
-
-      <ListGroup title="Professionnels">
-        <ListRow
-          href={places.length ? "/dashboard" : "/dashboard/places/new"}
-          icon={ListIcons.store}
-          label={places.length ? "Espace professionnel" : "Ajouter mon lieu"}
-          detail={
-            places.length
-              ? `Gérer ${places.length === 1 ? places[0].name : `mes ${places.length} lieux`}`
-              : "Présenter mon lieu et publier ses événements"
-          }
-        />
       </ListGroup>
 
       <div className="mt-8 overflow-hidden rounded-2xl border border-gray-200 bg-white">
